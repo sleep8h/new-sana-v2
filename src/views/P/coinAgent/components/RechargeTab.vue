@@ -443,11 +443,13 @@ const confirmTransfer = async () => {
       goldNum: form.value.amount,
     });
     if (res.code === 200) {
+      // 先取到实际转账金额，再清空表单，避免传给父组件的扣除金额为 0
+      const transferAmount = Number(form.value.amount || 0);
       form.value = { account: "", amount: "" };
       dialogType.value = "";
       showToast(t("coinAgent.transferSuccess"));
       // 通知父组件扣除余额
-      emit("updateBalance", Number(form.value.amount));
+      emit("updateBalance", transferAmount);
     } else {
       showToast(res.message || t("common.requestFail"));
     }
