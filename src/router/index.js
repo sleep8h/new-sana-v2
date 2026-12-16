@@ -7,7 +7,7 @@ const routes = [
     // component: () => import('../views/home/index.vue')
     // component: () => import("../views/activity/celebrityGifts/index.vue"),
     // component: () => import("../views/activity/dragonsWealth/index.vue"),
-    component: () => import("../views/activity/recharge/index.vue"),
+    component: () => import("../views/activity/newCp/index.vue"),
   },
   {
     path: "/:pathMatch(.*)*",
@@ -78,6 +78,12 @@ const routes = [
     path: "/activity/cp/index",
     name: "ActivityCpIndex",
     component: () => import("../views/activity/cp/index.vue"),
+  },
+  // 新版 CP 活动（心动过山车）
+  {
+    path: "/activity/newCp/index",
+    name: "ActivityNewCpIndex",
+    component: () => import("../views/activity/newCp/index.vue"),
   },
   // 斋月活动
   {

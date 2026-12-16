@@ -370,7 +370,21 @@
     "Last Week": "Last Week",
     "Rewards": "Rewards",
     "noCp": "You don’t have a CP",
-    "More": "More"
+    "More": "More",
+    "rollerCoaster": "心动过山车",
+    "weekRank": "周榜",
+    "monthRank": "月榜",
+    "honorHall": "荣耀殿堂",
+    "chooseCp": "选择CP",
+    "chooseUser": "选择用户",
+    "choose": "选择",
+    "selected": "已选择",
+    "rollerNotice": "给CP赠送1金币礼物可获得1爱心值",
+    "reward": "奖励",
+    "weekReward": "周榜奖励",
+    "monthReward": "月榜奖励",
+    "weekCountdown": "周倒计时",
+    "monthCountdown": "月倒计时"
   },
   "ramadan": {
     "title": "斋月吉庆",

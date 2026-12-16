@@ -370,7 +370,21 @@
     "Last Week": "Last Week",
     "Rewards": "Rewards",
     "noCp": "You don’t have a CP",
-    "More": "More"
+    "More": "More",
+    "rollerCoaster": "Love Rollercoaster",
+    "weekRank": "Weekly Rank",
+    "monthRank": "Monthly Rank",
+    "honorHall": "Honor Hall",
+    "chooseCp": "Choose CP",
+    "chooseUser": "Choose User",
+    "choose": "Choose",
+    "selected": "Selected",
+    "rollerNotice": "Send 1 coin gift to your CP to earn 1 Love Point",
+    "reward": "Reward",
+    "weekReward": "Weekly Reward",
+    "monthReward": "Monthly Reward",
+    "weekCountdown": "Weekly Countdown",
+    "monthCountdown": "Monthly Countdown"
   },
   "ramadan": {
     "title": "Ramadan Mubarak",

@@ -370,7 +370,21 @@
     "Last Week": "Last Week",
     "Rewards": "Rewards",
     "noCp": "You don’t have a CP",
-    "More": "More"
+    "More": "More",
+    "rollerCoaster": "Aşk Hız Treni",
+    "weekRank": "Haftalık Sıralama",
+    "monthRank": "Aylık Sıralama",
+    "honorHall": "Onur Salonu",
+    "chooseCp": "Partner Seç",
+    "chooseUser": "Kullanıcı Seç",
+    "choose": "Seç",
+    "selected": "Seçildi",
+    "rollerNotice": "Partnerinize 1 altın hediye göndererek 1 Aşk Puanı kazanın",
+    "reward": "Ödül",
+    "weekReward": "Haftalık Ödül",
+    "monthReward": "Aylık Ödül",
+    "weekCountdown": "Haftalık Geri Sayım",
+    "monthCountdown": "Aylık Geri Sayım"
   },
   "ramadan": {
     "title": "Ramadan Mubarak",
