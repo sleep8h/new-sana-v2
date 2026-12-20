@@ -208,17 +208,12 @@ onUnmounted(() => {
 <style lang="scss" scoped>
 .page {
   width: 100vw;
-  height: 1647px;
+  height: 100vh;
+  overflow-y: auto;
   font-family: Inter;
   overflow-x: hidden;
-  background: url("@/assets/activity/newCp/bg-en.png") no-repeat top center;
-  background-size: 100% auto;
-  background-color: #1a0b3d;
+  // background-color: #1a0b3d;
   font-family: LogoSCUnboundedSans, system-ui, Avenir, Helvetica, Arial, sans-serif;
-
-  &.page-ar {
-    background-image: url("@/assets/activity/newCp/bg-ar.png");
-  }
 
   .nav-container {
     position: fixed;
@@ -243,7 +238,12 @@ onUnmounted(() => {
   .bg-top {
     position: relative;
     width: 100%;
-    height: 748px;
+    height: 749px;
+    background: url("@/assets/activity/newCp/bg-en.png") no-repeat top center;
+    background-size: 100% 100%;
+    &.page-ar {
+      background-image: url("@/assets/activity/newCp/bg-ar.png");
+    }
     // 规则按钮
     .rule-btn {
       position: absolute;
@@ -286,31 +286,28 @@ onUnmounted(() => {
 
     .ferris-wrap {
       position: absolute;
-      top: 285px;
-      left: 0;
+      // top: 246px;
+      top: 246px;
+      left: 3px;
       right: 0;
-      height: 300px;
-      margin-inline-start: -5px;
+      width: 379px;
+      height: 402px;
       display: flex;
       justify-content: center;
       align-items: center;
 
       .ferris-rotate {
         position: relative;
-        width: 300px;
-        height: 300px;
+        width: 379px;
+        height: 402px;
         animation: ferrisSpin 30s linear infinite;
 
         .ferris-wheel {
           position: absolute;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          width: 295px;
-          height: 325px; // 椭圆：宽 300、高 200
-          // TODO: 换成摩天轮中心图
-          border: 1px solid red;
-          border-radius: 50%;
+          width: 379px;
+          height: 402px;
+          background: url("@/assets/activity/newCp/giantWheel.png") center center no-repeat;
+          background-size: 100% 100%;
         }
 
         .cp-card {

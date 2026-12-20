@@ -94,6 +94,8 @@ onMounted(fetchData);
 .roller {
   width: 100%;
   height: 899px;
+  background: url("@/assets/activity/newCp/bg1.png") no-repeat top center;
+  background-size: 100% auto;
 
   .castle-wrap {
     position: relative;

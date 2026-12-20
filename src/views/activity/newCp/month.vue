@@ -1,70 +1,155 @@
-<!-- 月榜 tab -->
+<!-- 月榜 tab（按设计稿重构） -->
 <template>
   <div class="month">
-    <!-- 顶部操作区 -->
-    <div class="action-bar">
-      <div class="action-btn" @click="$emit('open-honor')">
-        {{ t("cp.honorHall") }}
-      </div>
-      <div class="action-btn" @click="$emit('open-month-reward')">
-        {{ t("cp.reward") }}
-      </div>
-    </div>
-
-    <!-- 星空舞台 TOP1/2/3 沙发领奖台 -->
+    <!-- TOP1-3 星空舞台区（金色雕花边框 + 紫色星空） -->
     <div class="stage">
-      <div class="stage-bg"></div>
-      <div class="podium-wrap">
-        <div class="podium podium-2" v-if="rankList[1]">
-          <div class="couch"></div>
-          <img :src="rankList[1].avatar" class="avatar" alt="" />
-          <img :src="rankList[1].reAvatar" class="avatar avatar-r" alt="" />
-          <div class="podium-no">TOP2</div>
-          <div class="love">{{ rankList[1].loveNum || 0 }}</div>
+      <!-- 顶部左右入口：左=荣耀殿堂(奖杯)，右=月榜奖励(礼盒) -->
+      <div class="stage-entry">
+        <div class="entry entry-left" @click="$emit('open-honor')">
+          <div class="honour-icon"></div>
         </div>
+        <div class="entry entry-right" @click="$emit('open-month-reward')">
+          <div class="gift-icon"></div>
+          <div class="heart-badge">
+            <span class="heart-icon"></span>
+            <span class="heart-num">{{ rewardLoveNum || 0 }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 舞台主体（CSS 渐变占位，等切图后换 background-image） -->
+      <div class="stage-body">
+        <!-- TOP1：居中最高的宝座（右侧） -->
         <div class="podium podium-1" v-if="rankList[0]">
-          <div class="couch"></div>
-          <img :src="rankList[0].avatar" class="avatar" alt="" />
-          <img :src="rankList[0].reAvatar" class="avatar avatar-r" alt="" />
-          <div class="podium-no">TOP1</div>
-          <div class="love">{{ rankList[0].loveNum || 0 }}</div>
+          <div class="podium-tag">TOP1</div>
+          <div class="couch">
+            <div class="user-pair">
+              <div class="user">
+                <div class="avatar-wrap">
+                  <img :src="rankList[0].avatar" class="avatar" alt="" />
+                </div>
+                <div class="user-name">
+                  {{ rankList[0].username || "Username" }}
+                </div>
+              </div>
+              <div class="user">
+                <div class="avatar-wrap">
+                  <img :src="rankList[0].reAvatar" class="avatar" alt="" />
+                </div>
+                <div class="user-name">
+                  {{ rankList[0].reUsername || "Username" }}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="podium-love">
+            <span class="heart-icon"></span>
+            <span class="love-num">{{ rankList[0].loveNum || 0 }}</span>
+          </div>
         </div>
+
+        <!-- TOP2：左下方台阶 -->
+        <div class="podium podium-2" v-if="rankList[1]">
+          <div class="podium-tag">TOP2</div>
+          <div class="user-pair small">
+            <div class="user">
+              <div class="avatar-wrap">
+                <img :src="rankList[1].avatar" class="avatar" alt="" />
+              </div>
+              <div class="user-name">
+                {{ rankList[1].username || "Username" }}
+              </div>
+            </div>
+            <div class="user">
+              <div class="avatar-wrap">
+                <img :src="rankList[1].reAvatar" class="avatar" alt="" />
+              </div>
+              <div class="user-name">
+                {{ rankList[1].reUsername || "Username" }}
+              </div>
+            </div>
+          </div>
+          <div class="podium-love">
+            <span class="heart-icon"></span>
+            <span class="love-num">{{ rankList[1].loveNum || 0 }}</span>
+          </div>
+        </div>
+
+        <!-- TOP3：右下方台阶 -->
         <div class="podium podium-3" v-if="rankList[2]">
-          <div class="couch"></div>
-          <img :src="rankList[2].avatar" class="avatar" alt="" />
-          <img :src="rankList[2].reAvatar" class="avatar avatar-r" alt="" />
-          <div class="podium-no">TOP3</div>
-          <div class="love">{{ rankList[2].loveNum || 0 }}</div>
+          <div class="podium-tag">TOP3</div>
+          <div class="user-pair small">
+            <div class="user">
+              <div class="avatar-wrap">
+                <img :src="rankList[2].avatar" class="avatar" alt="" />
+              </div>
+              <div class="user-name">
+                {{ rankList[2].username || "Username" }}
+              </div>
+            </div>
+            <div class="user">
+              <div class="avatar-wrap">
+                <img :src="rankList[2].reAvatar" class="avatar" alt="" />
+              </div>
+              <div class="user-name">
+                {{ rankList[2].reUsername || "Username" }}
+              </div>
+            </div>
+          </div>
+          <div class="podium-love">
+            <span class="heart-icon"></span>
+            <span class="love-num">{{ rankList[2].loveNum || 0 }}</span>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- 4-6 名横条 -->
+    <!-- TOP4/5/6 横条列表 -->
     <div class="rank-list">
       <div
         class="rank-item"
         v-for="(item, index) in rankList.slice(3, 6)"
         :key="index"
       >
-        <div class="rank-no">{{ index + 4 }}</div>
-        <div class="rank-avatars">
-          <img :src="item.avatar" class="avatar" alt="" />
-          <span class="love-icon">💗</span>
-          <img :src="item.reAvatar" class="avatar" alt="" />
+        <div class="user user-left">
+          <div class="avatar-wrap">
+            <img :src="item.avatar" class="avatar" alt="" />
+          </div>
+          <div class="user-name">{{ item.username || "Username" }}</div>
         </div>
-        <div class="rank-love">{{ item.loveNum || 0 }}</div>
+        <div class="love-block">
+          <span class="heart-icon"></span>
+          <span class="love-num">{{ item.loveNum || 0 }}</span>
+        </div>
+        <div class="user user-right">
+          <div class="avatar-wrap">
+            <img :src="item.reAvatar" class="avatar" alt="" />
+          </div>
+          <div class="user-name">{{ item.reUsername || "Username" }}</div>
+        </div>
+        <div class="rank-no">{{ index + 4 }}</div>
       </div>
     </div>
 
-    <!-- 我的排名 -->
-    <div class="my-rank" v-if="selfRank.uid">
-      <div class="rank-no">{{ selfRank.index || "50+" }}</div>
-      <div class="rank-avatars">
-        <img :src="selfRank.avatar" class="avatar" alt="" />
-        <span class="love-icon">💗</span>
-        <img :src="selfRank.reAvatar" class="avatar" alt="" />
+    <!-- 我的排名（紫色高亮） -->
+    <div class="rank-item rank-mine" v-if="selfRank.uid">
+      <div class="user user-left">
+        <div class="avatar-wrap">
+          <img :src="selfRank.avatar" class="avatar" alt="" />
+        </div>
+        <div class="user-name">{{ selfRank.username || "Username" }}</div>
       </div>
-      <div class="rank-love">{{ selfRank.loveNum || 0 }}</div>
+      <div class="love-block">
+        <span class="heart-icon"></span>
+        <span class="love-num">{{ selfRank.loveNum || 0 }}</span>
+      </div>
+      <div class="user user-right">
+        <div class="avatar-wrap">
+          <img :src="selfRank.reAvatar" class="avatar" alt="" />
+        </div>
+        <div class="user-name">{{ selfRank.reUsername || "Username" }}</div>
+      </div>
+      <div class="rank-no">{{ selfRank.index || "99+" }}</div>
     </div>
     <div class="no-rank" v-else>
       {{ t("cp.noCp") }}
@@ -85,6 +170,8 @@ const store = useMainStore();
 
 const rankList = ref([]);
 const selfRank = ref({});
+// 入口徽章爱心数（月榜奖励进度），mock 88888 对齐设计稿
+const rewardLoveNum = ref(88888);
 
 // TODO: 替换为真实接口
 const fetchRank = async () => {
@@ -97,6 +184,7 @@ const fetchRank = async () => {
     if (res?.code === 200) {
       rankList.value = res.data.rankList || [];
       selfRank.value = res.data.selfRank || {};
+      rewardLoveNum.value = res.data.rewardLoveNum ?? 88888;
     }
   } catch (e) {
     console.error("monthRank error", e);
@@ -112,124 +200,371 @@ onMounted(fetchRank);
   min-height: 600px;
   padding: 16px;
   box-sizing: border-box;
+  background: url("@/assets/activity/newCp/bg3.png") no-repeat top center;
+  background-size: 100% auto;
 
-  .action-bar {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 16px;
-    .action-btn {
-      padding: 8px 16px;
-      background: linear-gradient(180deg, #ffd700, #ffaa00);
-      border-radius: 20px;
-      color: #fff;
-      font-size: 14px;
-      font-weight: bold;
-    }
-  }
-
+  // ===== TOP1-3 舞台区 =====
   .stage {
     position: relative;
     width: 100%;
-    height: 300px;
-    margin-bottom: 24px;
-    .stage-bg {
-      width: 100%; height: 100%;
-      background: radial-gradient(ellipse at center, #4a2885 0%, #1a0b3d 100%);
-      border-radius: 12px;
-    }
-    .podium-wrap {
+    height: 520px;
+    border-radius: 12px;
+    // 金色雕花边框占位（等切舞台整图后删）
+    border: 3px solid #ffd700;
+    overflow: hidden;
+    margin-bottom: 18px;
+
+    // 顶部左右入口
+    .stage-entry {
       position: absolute;
-      bottom: 20px;
-      left: 0; right: 0;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 3;
       display: flex;
-      justify-content: center;
-      align-items: flex-end;
-      gap: 16px;
+      justify-content: space-between;
+      align-items: flex-start;
+
+      .entry {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+
+        &.entry-left .honour-icon {
+          width: 70px;
+          height: 84px;
+          background: url("@/assets/activity/newCp/honour.png") center center
+            no-repeat;
+          background-size: 100% 100%;
+        }
+
+        &.entry-right {
+          .gift-icon {
+            width: 60px;
+            height: 60px;
+            background: url("@/assets/activity/newCp/giftUnLock.png") center
+              center no-repeat;
+            background-size: 100% 100%;
+          }
+          .heart-badge {
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            height: 22px;
+            padding: 0 8px;
+            border-radius: 11px;
+            background: linear-gradient(180deg, #ffe27a, #ffb300);
+            .heart-icon {
+              width: 12px;
+              height: 11px;
+              background: url("@/assets/activity/newCp/loveIcon.png") center
+                center no-repeat;
+              background-size: 100% 100%;
+            }
+            .heart-num {
+              font-family: Inter, sans-serif;
+              font-weight: bold;
+              font-size: 13px;
+              color: #c70060;
+              line-height: 1;
+            }
+          }
+        }
+      }
     }
+
+    // 舞台主体（CSS 紫色星空占位）
+    .stage-body {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: radial-gradient(
+        ellipse at center top,
+        #6b21c9 0%,
+        #3a0d7a 50%,
+        #1a0b3d 100%
+      );
+    }
+
+    // 领奖台通用
     .podium {
-      position: relative;
-      width: 100px;
-      text-align: center;
-      .couch {
-        width: 100%;
-        height: 60px;
-        background: #ff69b4; // TODO: 换沙发图
-        border-radius: 8px;
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 2;
+
+      .podium-tag {
+        font-family: Inter, sans-serif;
+        font-weight: 900;
+        font-size: 36px;
+        color: #ffd700;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+        line-height: 1;
       }
-      .avatar {
-        width: 50px; height: 50px;
-        border-radius: 50%;
-        border: 2px solid #ffd700;
-        position: absolute;
-        top: -25px;
-        left: 10px;
-        &.avatar-r { left: 40px; }
+
+      .user-pair {
+        display: flex;
+        gap: 4px;
+        margin-top: 8px;
+        .user {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          .avatar-wrap {
+            width: 80px;
+            height: 80px;
+            background: url("@/assets/activity/newCp/avatarBottom.png") center
+              center no-repeat;
+            background-size: 100% 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            .avatar {
+              width: 72px;
+              height: 72px;
+              border-radius: 50%;
+              object-fit: cover;
+            }
+          }
+          .user-name {
+            margin-top: 4px;
+            font-family: Inter, sans-serif;
+            font-size: 13px;
+            font-weight: bold;
+            color: #fff;
+            max-width: 80px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+        }
+        &.small .user .avatar-wrap {
+          width: 60px;
+          height: 60px;
+          .avatar {
+            width: 54px;
+            height: 54px;
+          }
+        }
       }
-      .podium-no { margin-top: 8px; color: #ffd700; font-weight: bold; font-size: 14px; }
-      .love { color: #ff69b4; font-size: 12px; }
+
+      .podium-love {
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 16px;
+        border-radius: 16px;
+        background: linear-gradient(180deg, #ffd6e8, #ff9ec7);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        .heart-icon {
+          width: 16px;
+          height: 14px;
+          background: url("@/assets/activity/newCp/loveIcon.png") center center
+            no-repeat;
+          background-size: 100% 100%;
+        }
+        .love-num {
+          font-family: Inter, sans-serif;
+          font-weight: bold;
+          font-size: 18px;
+          color: #c70060;
+        }
+      }
+
+      // TOP1：居中最高
       &.podium-1 {
-        width: 120px;
-        .couch { height: 70px; background: #ffd700; }
+        top: 120px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      // TOP2：左下方台阶
+      &.podium-2 {
+        bottom: 40px;
+        left: 20px;
+      }
+      // TOP3：右下方台阶
+      &.podium-3 {
+        bottom: 40px;
+        right: 20px;
       }
     }
   }
 
+  // ===== TOP4/5/6 横条列表 =====
   .rank-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin-bottom: 24px;
+    gap: 14px;
+    margin-bottom: 18px;
+
     .rank-item {
+      position: relative;
+      width: 100%;
+      height: 90px;
+      background: url("@/assets/activity/newCp/weeklyItem4.png") center center
+        no-repeat;
+      background-size: 100% 100%;
       display: flex;
       align-items: center;
-      padding: 12px 16px;
-      background: rgba(255,255,255,0.1);
-      border-radius: 12px;
-      .rank-no {
-        width: 30px;
-        font-size: 14px;
-        color: #ffd700;
+      padding: 0 20px;
+      box-sizing: border-box;
+
+      .user {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 28%;
+        .avatar-wrap {
+          width: 50px;
+          height: 50px;
+          background: url("@/assets/activity/newCp/avatarBottom.png") center
+            center no-repeat;
+          background-size: 100% 100%;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          .avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+          }
+        }
+        .user-name {
+          margin-top: 2px;
+          font-family: Inter, sans-serif;
+          font-size: 12px;
+          font-weight: bold;
+          color: #fff;
+          max-width: 70px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
       }
-      .rank-avatars {
+
+      .love-block {
+        flex: 1;
+        margin: 0 8px;
         display: flex;
         align-items: center;
-        flex: 1;
-        .avatar {
-          width: 44px; height: 44px;
-          border-radius: 50%;
-          border: 2px solid #ff69b4;
+        justify-content: center;
+        gap: 6px;
+        height: 30px;
+        border-radius: 6px;
+        background: linear-gradient(180deg, #a8004a, #c70060);
+        .heart-icon {
+          width: 16px;
+          height: 14px;
+          background: url("@/assets/activity/newCp/loveIcon.png") center center
+            no-repeat;
+          background-size: 100% 100%;
         }
-        .love-icon { margin: 0 8px; color: #ff69b4; }
+        .love-num {
+          font-family: Inter, sans-serif;
+          font-weight: bold;
+          font-size: 16px;
+          color: #fff;
+        }
       }
-      .rank-love { color: #ff69b4; font-weight: bold; }
+
+      // 右侧金色排名数字
+      .rank-no {
+        position: absolute;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-family: Inter, sans-serif;
+        font-weight: 900;
+        font-size: 28px;
+        color: #ffd700;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+      }
     }
   }
 
-  .my-rank {
+  // ===== 我的排名（紫色高亮） =====
+  .rank-mine {
+    position: relative;
+    width: 100%;
+    height: 90px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #9b6bff, #6b21c9);
+    border: 2px solid #ffd700;
     display: flex;
     align-items: center;
-    padding: 12px 16px;
-    background: rgba(255,255,255,0.15);
-    border-radius: 12px;
-    border: 1px solid #ffd700;
-    .rank-no {
-      width: 50px;
-      font-size: 14px;
-      font-weight: bold;
-      color: #ffd700;
+    padding: 0 20px;
+    box-sizing: border-box;
+
+    .user {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 28%;
+      .avatar-wrap {
+        width: 50px;
+        height: 50px;
+        background: url("@/assets/activity/newCp/avatarBottom.png") center
+          center no-repeat;
+        background-size: 100% 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        .avatar {
+          width: 44px;
+          height: 44px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+      }
+      .user-name {
+        margin-top: 2px;
+        font-family: Inter, sans-serif;
+        font-size: 12px;
+        font-weight: bold;
+        color: #fff;
+      }
     }
-    .rank-avatars {
+    .love-block {
+      flex: 1;
+      margin: 0 8px;
       display: flex;
       align-items: center;
-      flex: 1;
-      .avatar {
-        width: 44px; height: 44px;
-        border-radius: 50%;
-        border: 2px solid #ffd700;
+      justify-content: center;
+      gap: 6px;
+      height: 30px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #a8004a, #c70060);
+      .heart-icon {
+        width: 16px;
+        height: 14px;
+        background: url("@/assets/activity/newCp/loveIcon.png") center center
+          no-repeat;
+        background-size: 100% 100%;
       }
-      .love-icon { margin: 0 8px; color: #ff69b4; }
+      .love-num {
+        font-family: Inter, sans-serif;
+        font-weight: bold;
+        font-size: 16px;
+        color: #fff;
+      }
     }
-    .rank-love { color: #ff69b4; font-weight: bold; }
+    .rank-no {
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: Inter, sans-serif;
+      font-weight: 900;
+      font-size: 24px;
+      color: #ffd700;
+    }
   }
 
   .no-rank {
