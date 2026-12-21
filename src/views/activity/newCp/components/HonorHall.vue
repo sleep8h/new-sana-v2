@@ -56,9 +56,9 @@
 import { ref, watch, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
-import { get } from "@/utils/http.js";
+import * as api from "../api.js";
 
-defineProps({
+const props = defineProps({
   type: { type: String, default: "week" }, // week | month
 });
 defineEmits(["close"]);
@@ -66,20 +66,34 @@ defineEmits(["close"]);
 const { t } = useI18n();
 const store = useMainStore();
 
-const curType = ref("week");
+const curType = ref(props.type);
 const periodList = ref([]);
 
-// TODO: 替换为真实接口
+// 把单个 top3 条目（ActivityCpLeaderboardVO）映射为模板字段
+const mapTop = (item) => ({
+  ...item,
+  loveNum: item.integral ?? 0,
+});
+
+// GET /history：type=1 周榜 / type=2 月榜，返回前 3 个周期的 Top3
 const fetchData = async () => {
   try {
-    const res = await get("/h5doings/activity/newCp/honor", {
-      uid: store.uid,
-      ticket: store.ticket,
-      type: curType.value,
-      language: store.language,
-    });
+    const type = curType.value === "month" ? 2 : 1;
+    const res = await api.history(store, type);
     if (res?.code === 200) {
-      periodList.value = res.data.periodList || [];
+      // res.data: ActivityCp2026HistoryVO[] { type, period, top3[] }
+      // 拍平成模板需要的 { date, top1, top2, top3 }
+      periodList.value = (res.data || []).map((period) => {
+        const top3 = (period.top3 || []).map(mapTop);
+        return {
+          date: period.period,
+          top1: top3[0],
+          top2: top3[1],
+          top3: top3[2],
+        };
+      });
+    } else {
+      console.error("history error:", res?.message);
     }
   } catch (e) {
     console.error("honor error", e);

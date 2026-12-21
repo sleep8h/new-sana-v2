@@ -1,4 +1,4 @@
-<!-- 月榜奖励弹窗 -->
+<!-- 月榜奖励弹窗（情侣签到奖励配置，groupType=2） -->
 <template>
   <div class="modal-mask" @click.self="$emit('close')">
     <div class="reward-modal">
@@ -7,56 +7,53 @@
         <div class="close-btn" @click="$emit('close')">✕</div>
       </div>
 
-      <!-- TOP1：4 个宝箱 -->
-      <div class="reward-group">
-        <div class="group-no">TOP1</div>
+      <!-- 按签到完成次数 1..7 分组展示（rankRewards 返回 Map<count, PrizeVO[]>） -->
+      <div class="reward-group" v-for="(group, index) in groups" :key="index">
+        <div class="group-no">{{ group.label }}</div>
         <div class="reward-grid">
-          <div class="reward-item" v-for="(item, index) in top1List" :key="index">
-            <img :src="item.rewardUrl" class="reward-img" alt="" />
-            <div class="reward-name">{{ item.rewardName }}</div>
+          <div class="reward-item" v-for="(item, i) in group.rewards" :key="i">
+            <img :src="item.url" class="reward-img" alt="" />
+            <div class="reward-name">{{ item.prizeName }}</div>
           </div>
         </div>
       </div>
-
-      <!-- TOP2：1 个宝箱 -->
-      <div class="reward-group">
-        <div class="group-no">TOP2</div>
-        <div class="reward-grid">
-          <div class="reward-item" v-for="(item, index) in top2List" :key="index">
-            <img :src="item.rewardUrl" class="reward-img" alt="" />
-            <div class="reward-name">{{ item.rewardName }}</div>
-          </div>
-        </div>
-      </div>
+      <div class="empty" v-if="groups.length === 0">{{ t("cp.noReward") }}</div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
-import { get } from "@/utils/http.js";
+import * as api from "../api.js";
 
 defineEmits(["close"]);
 
 const { t } = useI18n();
 const store = useMainStore();
 
-const top1List = ref([]);
-const top2List = ref([]);
+// rankRewards 返回 Map<Integer, List<PrizeVO>>，key 即签到完成次数 1..7
+const rewardMap = ref({});
 
-// TODO: 替换为真实接口
+const groups = computed(() =>
+  Object.entries(rewardMap.value || {})
+    .map(([count, rewards]) => ({
+      count,
+      label: `${count}${t("cp.times")}`,
+      rewards: rewards || [],
+    }))
+    .sort((a, b) => Number(a.count) - Number(b.count)),
+);
+
+// GET /rankRewards?groupType=2 情侣签到奖励
 const fetchData = async () => {
   try {
-    const res = await get("/h5doings/activity/newCp/monthRewards", {
-      uid: store.uid,
-      ticket: store.ticket,
-      language: store.language,
-    });
+    const res = await api.rankRewards(store, 2);
     if (res?.code === 200) {
-      top1List.value = res.data.top1List || [];
-      top2List.value = res.data.top2List || [];
+      rewardMap.value = res.data || {};
+    } else {
+      console.error("rankRewards error:", res?.message);
     }
   } catch (e) {
     console.error("monthRewards error", e);

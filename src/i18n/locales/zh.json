@@ -384,7 +384,15 @@
     "weekReward": "周榜奖励",
     "monthReward": "月榜奖励",
     "weekCountdown": "周倒计时",
-    "monthCountdown": "月倒计时"
+    "monthCountdown": "月倒计时",
+    "sign": "签到",
+    "signed": "已签到",
+    "signSuccess": "签到成功",
+    "signFail": "签到失败",
+    "selectFail": "选择失败",
+    "noReward": "暂无奖励",
+    "times": "次",
+    "me": "我"
   },
   "ramadan": {
     "title": "斋月吉庆",

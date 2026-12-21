@@ -40,7 +40,7 @@
     <!-- 我的排名（深紫高亮行） -->
     <div class="rank-mine" v-if="selfRank.uid">
       <div class="rank-tag">
-        <span>99+</span>
+        <span>{{ selfRank.index || "99+" }}</span>
       </div>
       <div class="user user-left">
         <div class="avatar-wrap">
@@ -66,7 +66,7 @@
 import { ref, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
-import { get } from "@/utils/http.js";
+import * as api from "./api.js";
 
 defineEmits(["open-honor", "open-week-reward"]);
 
@@ -75,91 +75,30 @@ const store = useMainStore();
 
 const rankList = ref([]);
 const selfRank = ref({});
-// 入口徽章上显示的爱心数（周榜奖励进度 / 荣耀殿堂总计），mock 88888 对齐设计稿
-const rewardLoveNum = ref(88888);
+// 入口徽章上显示的爱心数（取当前用户最高排名 CP 的爱心值）
+const rewardLoveNum = ref(0);
 
-// ===== 周榜假数据（模拟 100 条）=====
-// 接入真实接口后把 useMock 改为 false 即可
-const useMock = true;
+// 把 ActivityCpLeaderboardVO 映射为模板使用的扁平字段
+// 接口字段: uid/nick/avatar/reUid/reNick/reAvatar/integral/index
+// 模板字段: username/reUsername/loveNum
+const mapItem = (item) => ({
+  ...item,
+  username: item.nick,
+  reUsername: item.reNick,
+  loveNum: item.integral ?? 0,
+});
 
-const MOCK_NAMES = [
-  "Alice",
-  "Bob",
-  "Coco",
-  "David",
-  "Eva",
-  "Frank",
-  "Grace",
-  "Henry",
-  "Ivy",
-  "Jack",
-  "Kiki",
-  "Leo",
-  "Mia",
-  "Nick",
-  "Olivia",
-  "Peter",
-  "Queen",
-  "Rose",
-  "Sam",
-  "Tom",
-  "Uma",
-  "Vivian",
-  "Will",
-  "Xander",
-  "Yara",
-  "Zoe",
-  "Anna",
-  "Ben",
-  "Cindy",
-  "Daniel",
-];
-const mockAvatar = (i) => `https://i.pravatar.cc/150?img=${(i % 70) + 1}`;
-
-// 生成 100 条周榜记录，loveNum 随名次递减，模拟真实排名
-const buildMockRankList = () => {
-  const list = [];
-  for (let i = 0; i < 100; i++) {
-    const leftName = `${MOCK_NAMES[i % MOCK_NAMES.length]}${i < MOCK_NAMES.length ? "" : `_${Math.floor(i / MOCK_NAMES.length)}`}`;
-    const rightName = `${MOCK_NAMES[(i * 7 + 3) % MOCK_NAMES.length]}${i}`;
-    list.push({
-      uid: 100000 + i,
-      avatar: mockAvatar(i),
-      username: leftName,
-      // TOP1 最高约 9w，逐名次递减，并加一点随机扰动
-      loveNum: Math.max(100, 90000 - i * 867 - Math.floor(Math.random() * 300)),
-      reAvatar: mockAvatar((i + 50) % 100),
-      reUsername: rightName,
-    });
-  }
-  return list;
-};
-
-// TODO: 替换为真实接口
+// GET /rank?type=1 周榜
 const fetchRank = async () => {
-  if (useMock) {
-    rankList.value = buildMockRankList();
-    selfRank.value = {
-      uid: 999999,
-      avatar: mockAvatar(0),
-      username: "Me_You",
-      loveNum: 52013,
-      reAvatar: mockAvatar(10),
-      reUsername: "MyPartner",
-    };
-    rewardLoveNum.value = 88888;
-    return;
-  }
   try {
-    const res = await get("/h5doings/activity/newCp/weekRank", {
-      uid: store.uid,
-      ticket: store.ticket,
-      language: store.language,
-    });
+    const res = await api.rank(store, 1);
     if (res?.code === 200) {
-      rankList.value = res.data.rankList || [];
-      selfRank.value = res.data.selfRank || {};
-      rewardLoveNum.value = res.data.rewardLoveNum ?? 88888;
+      const data = res.data || {};
+      rankList.value = (data.cpList || []).map(mapItem);
+      selfRank.value = data.cpSelf ? mapItem(data.cpSelf) : {};
+      rewardLoveNum.value = selfRank.value.loveNum ?? 0;
+    } else {
+      console.error("rank error:", res?.message);
     }
   } catch (e) {
     console.error("weekRank error", e);

@@ -384,7 +384,15 @@
     "weekReward": "Recompensa Semanal",
     "monthReward": "Recompensa Mensal",
     "weekCountdown": "Contagem Regressiva Semanal",
-    "monthCountdown": "Contagem Regressiva Mensal"
+    "monthCountdown": "Contagem Regressiva Mensal",
+    "sign": "Assinar",
+    "signed": "Assinado",
+    "signSuccess": "Assinatura realizada",
+    "signFail": "Falha na assinatura",
+    "selectFail": "Falha na seleção",
+    "noReward": "Sem recompensas ainda",
+    "times": "x",
+    "me": "Eu"
   },
   "ramadan": {
     "title": "Ramadan Mubarak",

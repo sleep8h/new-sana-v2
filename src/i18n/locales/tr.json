@@ -384,7 +384,15 @@
     "weekReward": "Haftalık Ödül",
     "monthReward": "Aylık Ödül",
     "weekCountdown": "Haftalık Geri Sayım",
-    "monthCountdown": "Aylık Geri Sayım"
+    "monthCountdown": "Aylık Geri Sayım",
+    "sign": "Giriş yap",
+    "signed": "İmzalı",
+    "signSuccess": "İmza başarılı",
+    "signFail": "İmza başarısız",
+    "selectFail": "Seçim başarısız",
+    "noReward": "Henüz ödül yok",
+    "times": "x",
+    "me": "Ben"
   },
   "ramadan": {
     "title": "Ramadan Mubarak",

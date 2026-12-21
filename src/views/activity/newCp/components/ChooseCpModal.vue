@@ -8,18 +8,23 @@
       </div>
 
       <div class="cp-list">
-        <div class="cp-item" v-for="(item, index) in cpList" :key="index">
+        <div
+          class="cp-item"
+          :class="{ 'cp-item-selected': item.selected }"
+          v-for="(item, index) in cpList"
+          :key="index"
+        >
           <div class="cp-avatars">
             <img :src="item.avatar" class="avatar" alt="" />
             <span class="love-icon">💗</span>
-            <img :src="item.reAvatar" class="avatar" alt="" />
+            <img :src="item.reAvatar || item.avatar" class="avatar" alt="" />
           </div>
           <div class="cp-names">
             <div class="name">{{ item.nick }}</div>
-            <div class="name">{{ item.reNick }}</div>
+            <div class="name">{{ item.reNick || t("cp.me") }}</div>
           </div>
           <div class="choose-btn" @click="onChoose(item)">
-            {{ t("cp.choose") }}
+            {{ item.selected ? t("cp.selected") : t("cp.choose") }}
           </div>
         </div>
       </div>
@@ -28,42 +33,45 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
-import { get } from "@/utils/http.js";
 import { showToast } from "vant";
 import "vant/es/toast/style";
+import * as api from "../api.js";
 
 const emit = defineEmits(["close", "selected"]);
 const { t } = useI18n();
 const store = useMainStore();
 
-const cpList = ref([]);
+// 父组件透传的 CP 列表（/page 返回的 cpList，ActivityCp2026CpVO: uid/nick/avatar/intimacy/loveValue/selected）
+defineProps({
+  cpList: {
+    type: Array,
+    default: () => [],
+  },
+});
 
-// TODO: 替换为真实接口
-const fetchList = async () => {
+const selecting = ref(false);
+
+// 选择 CP（POST /select）
+const onChoose = async (item) => {
+  if (selecting.value) return;
+  selecting.value = true;
   try {
-    const res = await get("/h5doings/activity/newCp/cpList", {
-      uid: store.uid,
-      ticket: store.ticket,
-      language: store.language,
-    });
+    const res = await api.select(store, item.uid);
     if (res?.code === 200) {
-      cpList.value = res.data.cpList || [];
+      showToast(t("cp.selected"));
+      emit("selected", item);
+    } else {
+      showToast(res?.message || t("cp.selectFail"));
     }
   } catch (e) {
-    console.error("cpList error", e);
+    console.error("select error", e);
+  } finally {
+    selecting.value = false;
   }
 };
-
-const onChoose = (item) => {
-  // TODO: 调用绑定 CP 接口
-  showToast(t("cp.selected"));
-  emit("selected", item);
-};
-
-onMounted(fetchList);
 </script>
 
 <style lang="scss" scoped>
@@ -117,6 +125,10 @@ onMounted(fetchList);
         padding: 12px;
         background: rgba(255,255,255,0.15);
         border-radius: 12px;
+        &.cp-item-selected {
+          background: rgba(255, 215, 0, 0.25);
+          border: 1px solid #ffd700;
+        }
         .cp-avatars {
           display: flex;
           align-items: center;

@@ -161,7 +161,7 @@
 import { ref, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
-import { get } from "@/utils/http.js";
+import * as api from "./api.js";
 
 defineEmits(["open-honor", "open-month-reward"]);
 
@@ -170,21 +170,28 @@ const store = useMainStore();
 
 const rankList = ref([]);
 const selfRank = ref({});
-// 入口徽章爱心数（月榜奖励进度），mock 88888 对齐设计稿
-const rewardLoveNum = ref(88888);
+// 入口徽章爱心数（取当前用户最高排名 CP 的爱心值）
+const rewardLoveNum = ref(0);
 
-// TODO: 替换为真实接口
+// 字段映射：ActivityCpLeaderboardVO → 模板扁平字段
+const mapItem = (item) => ({
+  ...item,
+  username: item.nick,
+  reUsername: item.reNick,
+  loveNum: item.integral ?? 0,
+});
+
+// GET /rank?type=2 月榜
 const fetchRank = async () => {
   try {
-    const res = await get("/h5doings/activity/newCp/monthRank", {
-      uid: store.uid,
-      ticket: store.ticket,
-      language: store.language,
-    });
+    const res = await api.rank(store, 2);
     if (res?.code === 200) {
-      rankList.value = res.data.rankList || [];
-      selfRank.value = res.data.selfRank || {};
-      rewardLoveNum.value = res.data.rewardLoveNum ?? 88888;
+      const data = res.data || {};
+      rankList.value = (data.cpList || []).map(mapItem);
+      selfRank.value = data.cpSelf ? mapItem(data.cpSelf) : {};
+      rewardLoveNum.value = selfRank.value.loveNum ?? 0;
+    } else {
+      console.error("monthRank error:", res?.message);
     }
   } catch (e) {
     console.error("monthRank error", e);

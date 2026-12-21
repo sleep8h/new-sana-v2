@@ -384,7 +384,15 @@
     "weekReward": "Weekly Reward",
     "monthReward": "Monthly Reward",
     "weekCountdown": "Weekly Countdown",
-    "monthCountdown": "Monthly Countdown"
+    "monthCountdown": "Monthly Countdown",
+    "sign": "Sign",
+    "signed": "Signed",
+    "signSuccess": "Signed successfully",
+    "signFail": "Sign failed",
+    "selectFail": "Select failed",
+    "noReward": "No rewards yet",
+    "times": "x",
+    "me": "Me"
   },
   "ramadan": {
     "title": "Ramadan Mubarak",

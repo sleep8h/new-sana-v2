@@ -1,0 +1,89 @@
+/**
+ * CP2026（新版 CP 活动）接口封装
+ * 活动 key: cp2026
+ * 基础路径: /h5doings/activity/cp2026
+ * 鉴权: uid + ticket，不需要 language / os / appVersion / 签名
+ * POST 接口使用表单参数（application/x-www-form-urlencoded）
+ */
+import { get, postForm } from "@/utils/http.js";
+
+const BASE = "/h5doings/activity/cp2026";
+
+/** 公共参数：注入 uid + ticket */
+const withAuth = (store, params = {}) => ({
+  uid: store.uid,
+  ticket: store.ticket,
+  ...params,
+});
+
+/**
+ * 4.1 活动首页（POST）
+ * @param {object} store pinia store
+ * @param {object} opts { cpUid?: number } 指定 CP，传入后保存为当前选择
+ * @returns {Promise} WebServiceMessage<ActivityCp2026ActivityVO>
+ */
+export const page = (store, opts = {}) =>
+  postForm(`${BASE}/page`, withAuth(store, opts));
+
+/**
+ * 4.2 选择 CP（POST）
+ * @param {number} cpUid 要选择的 CP uid
+ * @returns {Promise} WebServiceMessage<ActivityCp2026CpVO>
+ */
+export const select = (store, cpUid) =>
+  postForm(`${BASE}/select`, withAuth(store, { cpUid }));
+
+/**
+ * 4.3 情侣签到（POST）
+ * @param {number} cpUid 当前选择的 CP uid（必填）
+ * @returns {Promise} WebServiceMessage<ActivityCp2026SignVO>
+ */
+export const sign = (store, cpUid) =>
+  postForm(`${BASE}/sign`, withAuth(store, { cpUid }));
+
+/**
+ * 4.4 领取爱心值礼包（POST）
+ * @param {number} lv 礼包档位阈值（服务端自行使用当前选择的 CP，不传 cpUid）
+ * @returns {Promise} WebServiceMessage<List<PrizeVO>>
+ */
+export const claim = (store, lv) =>
+  postForm(`${BASE}/claim`, withAuth(store, { lv }));
+
+/**
+ * 4.5 前三周期 Top3（GET）
+ * @param {number} type 1 周榜，2 月榜
+ * @returns {Promise} WebServiceMessage<List<ActivityCp2026HistoryVO>>
+ */
+export const history = (store, type) =>
+  get(`${BASE}/history`, withAuth(store, { type }));
+
+/**
+ * 4.6 当前周期完整榜单（GET）
+ * @param {number} type 1 周榜，2 月榜
+ * @param {object} opts { size?: number, sub?: boolean, str?: string }
+ * @returns {Promise} WebServiceMessage<CpLeaderboard>
+ */
+export const rank = (store, type, opts = {}) =>
+  get(
+    `${BASE}/rank`,
+    withAuth(store, {
+      type,
+      size: opts.size ?? 29,
+      sub: opts.sub ?? false,
+      ...(opts.str ? { str: opts.str } : {}),
+    }),
+  );
+
+/**
+ * 4.7 查询奖励配置（GET）
+ * @param {number} groupType 1 爱心值礼包，2 情侣签到奖励
+ * @returns {Promise} WebServiceMessage<Map<Integer, List<RankReward>>>
+ */
+export const rankRewards = (store, groupType) =>
+  get(`${BASE}/rankRewards`, withAuth(store, { groupType }));
+
+/**
+ * 4.8 兼容列表接口（POST，等价于 /page 不传 cpUid）
+ * @deprecated 新前端建议直接使用 page
+ */
+export const list = (store) => postForm(`${BASE}/list`, withAuth(store));

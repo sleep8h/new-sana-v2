@@ -14,7 +14,7 @@
       </div>
     </div>
 
-    <!-- 粉色小火车 + 爱心进度条 -->
+    <!-- 粉色小火车 + 爱心进度条（按当前 CP 本周爱心值 / 最高礼包档位） -->
     <div class="train-wrap">
       <div class="progress-bar">
         <div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
@@ -22,23 +22,30 @@
       </div>
       <div class="milestones">
         <div class="milestone" v-for="(m, i) in milestones" :key="i">
-          <div class="milestone-num">{{ m }}</div>
+          <div class="milestone-num">{{ formatNum(m) }}</div>
           <div class="milestone-gift">🎁</div>
         </div>
       </div>
     </div>
 
-    <!-- 当前 CP 爱心数 + 选择CP按钮 -->
+    <!-- 当前 CP 爱心数 + 签到按钮 + 选择CP按钮 -->
     <div class="self-bar">
       <div class="self-info">
         <img :src="selfCp.avatar" class="avatar" alt="" />
-        <img :src="selfCp.reAvatar" class="avatar" alt="" />
-        <div class="love-num">💗 {{ selfCp.loveNum || 0 }}</div>
+        <div class="love-num">💗 {{ formatNum(selfCp.loveValue || 0) }}</div>
+      </div>
+      <!-- 签到按钮：canSignToday 才可点 -->
+      <div
+        class="sign-btn"
+        :class="{ 'sign-btn-disabled': !signInfo.canSignToday }"
+        @click="onSign"
+      >
+        {{ signInfo.canSignToday ? t("cp.sign") : t("cp.signed") }}
       </div>
       <div class="choose-btn" @click="onChoose">{{ t("cp.chooseCp") }}</div>
     </div>
 
-    <!-- 奖励按钮（弹奖励弹窗） -->
+    <!-- 奖励按钮（弹奖励弹窗，领取爱心值礼包） -->
     <div class="reward-btn" @click="$emit('open-reward')">
       {{ t("cp.reward") }}
     </div>
@@ -46,48 +53,96 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
-import { get } from "@/utils/http.js";
+import { showToast } from "vant";
+import "vant/es/toast/style";
+import * as api from "./api.js";
 
 const { t } = useI18n();
 const store = useMainStore();
 
-const emit = defineEmits(["open-choose", "open-reward"]);
-
-const avatarList = ref([]); // 滚动头像列表
-const selfCp = ref({});
-const milestones = ref([50000, 70000, 100000]); // 50k/70k/100k 档位
-
-// 进度百分比（按 100k 为满）
-const progressPercent = computed(() => {
-  const cur = selfCp.value.loveNum || 0;
-  return Math.min(100, (cur / 100000) * 100);
+const props = defineProps({
+  // 父组件透传的 /page 整页数据
+  pageData: {
+    type: Object,
+    default: () => ({}),
+  },
 });
+
+const emit = defineEmits(["open-choose", "open-reward", "refresh"]);
+
+const avatarList = ref([]); // 滚动头像列表（用本周 Top3 填充）
+// 当前选择的 CP（ActivityCp2026CpVO：uid/nick/avatar/intimacy/loveValue/selected）
+const selfCp = ref({});
+// 当前 CP 签到信息（ActivityCp2026SignVO）
+const signInfo = ref({ canSignToday: false, todaySigned: false });
+// 爱心值礼包档位（ActivityCp2026GiftPackVO[]）
+const giftPacks = ref([]);
+
+// 礼包档位（milestones）：取 giftPacks 的 lv 列表
+const milestones = computed(() => giftPacks.value.map((g) => g.lv));
+// 进度百分比：当前 CP 本周爱心值 / 最高档位
+const progressPercent = computed(() => {
+  const cur = selfCp.value.loveValue || 0;
+  const maxLv = milestones.value.length ? Math.max(...milestones.value) : 100000;
+  if (!maxLv) return 0;
+  return Math.min(100, (cur / maxLv) * 100);
+});
+
+// 大数字格式化（K/M）
+const formatNum = (num) => {
+  const n = Number(num) || 0;
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return n;
+};
+
+// 用 props.pageData 填充本地状态
+const fillFromPageData = () => {
+  const data = props.pageData || {};
+  selfCp.value = data.selectedCp || {};
+  signInfo.value = data.signInfo || { canSignToday: false, todaySigned: false };
+  giftPacks.value = data.giftPacks || [];
+  // 摩天轮本周 Top3 作为滚动头像
+  avatarList.value = (data.weekTop3 || []).map((item) => ({
+    avatar: item.avatar,
+    reAvatar: item.reAvatar,
+  }));
+};
+
+watch(() => props.pageData, fillFromPageData, { immediate: true, deep: true });
 
 const onChoose = () => {
   emit("open-choose");
 };
 
-// TODO: 替换为真实接口
-const fetchData = async () => {
+// 情侣签到（POST /sign，必须传当前选择的 cpUid）
+const onSign = async () => {
+  if (!signInfo.value.canSignToday) {
+    showToast(t("cp.signed"));
+    return;
+  }
+  const cpUid = selfCp.value.uid;
+  if (!cpUid) {
+    showToast(t("cp.noCp"));
+    return;
+  }
   try {
-    const res = await get("/h5doings/activity/newCp/roller", {
-      uid: store.uid,
-      ticket: store.ticket,
-      language: store.language,
-    });
+    const res = await api.sign(store, cpUid);
     if (res?.code === 200) {
-      avatarList.value = res.data.avatarList || [];
-      selfCp.value = res.data.selfCp || {};
+      showToast(t("cp.signSuccess"));
+      // 签到成功后用返回的签到信息更新本地状态，并通知父组件刷新整页
+      signInfo.value = res.data || signInfo.value;
+      emit("refresh");
+    } else {
+      showToast(res?.message || t("cp.signFail"));
     }
   } catch (e) {
-    console.error("roller error", e);
+    console.error("sign error", e);
   }
 };
-
-onMounted(fetchData);
 </script>
 
 <style lang="scss" scoped>
@@ -226,6 +281,18 @@ onMounted(fetchData);
       border-radius: 16px;
       color: #fff;
       font-size: 14px;
+    }
+    .sign-btn {
+      padding: 6px 16px;
+      background: linear-gradient(180deg, #ffd700, #ffaa00);
+      border-radius: 16px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: bold;
+      &.sign-btn-disabled {
+        background: rgba(255, 255, 255, 0.3);
+        color: rgba(255, 255, 255, 0.7);
+      }
     }
   }
 

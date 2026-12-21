@@ -74,13 +74,24 @@
 
     <!-- 内容区 -->
     <div class="content">
-      <RollerCoaster v-if="curTab === 1" @open-choose="showChoose = true" @open-reward="showRollerReward = true" />
+      <RollerCoaster
+        v-if="curTab === 1"
+        :pageData="pageData"
+        @open-choose="showChoose = true"
+        @open-reward="showRollerReward = true"
+        @refresh="fetchHeaderData"
+      />
       <Week v-else-if="curTab === 2" @open-honor="showHonor = true" @open-week-reward="showWeekReward = true" />
       <Month v-else-if="curTab === 3" @open-honor="showHonor = true" @open-month-reward="showMonthReward = true" />
     </div>
 
     <!-- 弹窗 -->
-    <ChooseCpModal v-if="showChoose" @close="showChoose = false" />
+    <ChooseCpModal
+      v-if="showChoose"
+      :cpList="pageData.cpList || []"
+      @close="showChoose = false"
+      @selected="onCpSelected"
+    />
     <HonorHall v-if="showHonor" :type="curTab === 2 ? 'week' : 'month'" @close="showHonor = false" />
     <WeekRewardModal v-if="showWeekReward" @close="showWeekReward = false" />
     <MonthRewardModal v-if="showMonthReward" @close="showMonthReward = false" />
@@ -91,8 +102,8 @@
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
-import { get } from "@/utils/http.js";
 import { useMainStore } from "@/pinia/index.js";
+import * as api from "./api.js";
 
 import RollerCoaster from "./rollerCoaster.vue";
 import Week from "./week.vue";
@@ -107,9 +118,9 @@ const router = useRouter();
 const { t } = useI18n();
 
 const curTab = ref(1);
-// mock：周 6D 15:00:00 = 579600s；月 25D 15:00:00 = 2221200s（各减 2 小时）
-const weekTime = ref(579600);
-const monthTime = ref(2221200);
+// 倒计时（毫秒），由 /page 返回的 timeOutWeek / timeOutMonth 驱动
+const weekTime = ref(0);
+const monthTime = ref(0);
 // 椭圆上 5 个点的坐标（中心点为原点，按椭圆 border 计算，逆时针排列，第1名从原第2位开始顺延）
 // ferris-wheel: 宽 295（水平半径 147.5）、高 325（垂直半径 162.5）
 const ellipsePoints = [
@@ -119,23 +130,19 @@ const ellipsePoints = [
   { x: 140, y: -50 }, // 第4名：右上
   { x: 0, y: -163 }, // 第5名：正上
 ];
-// mock 5 对 CP（接口返回后自动覆盖）
-const cpList = ref([
-  { avatar: "https://i.pravatar.cc/100?img=47", reAvatar: "https://i.pravatar.cc/100?img=12", loveNum: "999M" },
-  { avatar: "https://i.pravatar.cc/100?img=32", reAvatar: "https://i.pravatar.cc/100?img=5", loveNum: "99M" },
-  { avatar: "https://i.pravatar.cc/100?img=22", reAvatar: "https://i.pravatar.cc/100?img=15", loveNum: "99M" },
-  { avatar: "https://i.pravatar.cc/100?img=56", reAvatar: "https://i.pravatar.cc/100?img=8", loveNum: "99M" },
-  { avatar: "https://i.pravatar.cc/100?img=60", reAvatar: "https://i.pravatar.cc/100?img=20", loveNum: "99M" },
-]);
+// 摩天轮卡片数据（来自 /page 的 weekTop3，字段为 avatar/reAvatar/integral）
+const cpList = ref([]);
+// 整页数据（selectedCp / cpList / signInfo / giftPacks），透传给子组件避免重复请求
+const pageData = ref({});
 const showChoose = ref(false);
 const showHonor = ref(false);
 const showWeekReward = ref(false);
 const showMonthReward = ref(false);
 const showRollerReward = ref(false);
 
-// 倒计时格式化：秒 → "XD HH:MM:SS"（设计稿 Weekly: "6D 17:00.00" 暂按 "XD HH:MM:SS" 处理）
-const formatTime = (sec) => {
-  sec = Math.max(0, Math.floor(sec));
+// 倒计时格式化：接口返回毫秒，转成 "XD HH:MM:SS"
+const formatTime = (ms) => {
+  const sec = Math.max(0, Math.floor((ms || 0) / 1000));
   const d = Math.floor(sec / 86400);
   const hh = Math.floor((sec % 86400) / 3600)
     .toString()
@@ -165,6 +172,12 @@ const onRule = () => {
   // TODO: 打开规则弹窗（如果有）
 };
 
+// 选择 CP 后（ChooseCpModal 触发）重新拉取整页数据
+const onCpSelected = () => {
+  showChoose.value = false;
+  fetchHeaderData();
+};
+
 const back = () => {
   if (store.os === "android") {
     WebViewJavascriptBridge.backToFront(null, null);
@@ -173,31 +186,37 @@ const back = () => {
   }
 };
 
-// TODO: 替换为真实接口
+// 拉取活动首页数据（POST /page，不传 cpUid，服务端返回上一次选择的 CP）
 const fetchHeaderData = async () => {
   try {
-    const res = await get("/h5doings/activity/newCp/header", {
-      uid: store.uid,
-      ticket: store.ticket,
-      language: store.language,
-    });
+    const res = await api.page(store);
     if (res?.code === 200) {
-      weekTime.value = res.data.weekTimeOut || 0;
-      monthTime.value = res.data.monthTimeOut || 0;
-      cpList.value = res.data.cpList || [];
+      const data = res.data || {};
+      pageData.value = data;
+      // 倒计时：接口返回毫秒差值
+      weekTime.value = data.timeOutWeek ?? data.timeOut ?? 0;
+      monthTime.value = data.timeOutMonth ?? 0;
+      // 摩天轮卡片：本周 Top3（字段 avatar/nick/reAvatar/reNick/integral）
+      // 补一个 loveNum 字段适配卡片模板（loveNum 用于展示爱心数）
+      cpList.value = (data.weekTop3 || []).map((item) => ({
+        ...item,
+        loveNum: item.integral ?? 0,
+      }));
+    } else {
+      console.error("page error:", res?.message);
     }
   } catch (e) {
-    console.error("newCp header error", e);
+    console.error("page error", e);
   }
 };
 
 onMounted(() => {
   fetchHeaderData();
-  // 先暂停倒计时，等接口接入后再启用
-  // timer = setInterval(() => {
-  //   if (weekTime.value > 0) weekTime.value--;
-  //   if (monthTime.value > 0) monthTime.value--;
-  // }, 1000);
+  // 倒计时每秒递减（接口返回的是绝对毫秒差值，前端按秒递减展示）
+  timer = setInterval(() => {
+    if (weekTime.value > 0) weekTime.value -= 1000;
+    if (monthTime.value > 0) monthTime.value -= 1000;
+  }, 1000);
 });
 
 onUnmounted(() => {

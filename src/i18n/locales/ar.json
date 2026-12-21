@@ -384,7 +384,15 @@
     "weekReward": "مكافأة الأسبوع",
     "monthReward": "مكافأة الشهر",
     "weekCountdown": "عد تنازلي أسبوعي",
-    "monthCountdown": "عد تنازلي شهري"
+    "monthCountdown": "عد تنازلي شهري",
+    "sign": "تسجيل الدخول",
+    "signed": "تم التوقيع",
+    "signSuccess": "تم التوقيع بنجاح",
+    "signFail": "فشل التوقيع",
+    "selectFail": "فشل الاختيار",
+    "noReward": "لا توجد مكافآت بعد",
+    "times": "×",
+    "me": "أنا"
   },
   "ramadan": {
     "title": "رمضان مبارك",
