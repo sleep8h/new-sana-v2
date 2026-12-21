@@ -85,6 +85,9 @@
       <Month v-else-if="curTab === 3" @open-honor="showHonor = true" @open-month-reward="showMonthReward = true" />
     </div>
 
+    <!-- 签到入口按钮（打开签到弹窗） -->
+    <div class="sign-entry" @click="showSign = true"></div>
+
     <!-- 弹窗 -->
     <ChooseCpModal
       v-if="showChoose"
@@ -95,6 +98,7 @@
     <HonorHall v-if="showHonor" :type="curTab === 2 ? 'week' : 'month'" @close="showHonor = false" />
     <WeekRewardModal v-if="showWeekReward" @close="showWeekReward = false" />
     <MonthRewardModal v-if="showMonthReward" @close="showMonthReward = false" />
+    <SignModal v-if="showSign" :pageData="pageData" @close="showSign = false" @refresh="fetchHeaderData" />
   </div>
 </template>
 
@@ -112,6 +116,7 @@ import ChooseCpModal from "./components/ChooseCpModal.vue";
 import HonorHall from "./components/HonorHall.vue";
 import WeekRewardModal from "./components/WeekRewardModal.vue";
 import MonthRewardModal from "./components/MonthRewardModal.vue";
+import SignModal from "./components/SignModal.vue";
 
 const store = useMainStore();
 const router = useRouter();
@@ -139,6 +144,7 @@ const showHonor = ref(false);
 const showWeekReward = ref(false);
 const showMonthReward = ref(false);
 const showRollerReward = ref(false);
+const showSign = ref(false);
 
 // 倒计时格式化：接口返回毫秒，转成 "XD HH:MM:SS"
 const formatTime = (ms) => {
@@ -260,6 +266,7 @@ onUnmounted(() => {
     height: 749px;
     background: url("@/assets/activity/newCp/bg-en.png") no-repeat top center;
     background-size: 100% 100%;
+    z-index: 2;
     &.page-ar {
       background-image: url("@/assets/activity/newCp/bg-ar.png");
     }
@@ -527,6 +534,26 @@ onUnmounted(() => {
           }
         }
       }
+    }
+  }
+  .content {
+    position: relative;
+    z-index: 1;
+  }
+  // 签到入口按钮（悬浮在右侧）
+  .sign-entry {
+    position: fixed;
+    z-index: 100;
+    right: 10px;
+    bottom: 20%;
+    width: 73px;
+    height: 73px;
+    background: url("@/assets/activity/newCp/signInBtn.png") center center no-repeat;
+    background-size: 100% 100%;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+    &:active {
+      transform: scale(0.92);
     }
   }
 }

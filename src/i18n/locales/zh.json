@@ -392,7 +392,16 @@
     "selectFail": "选择失败",
     "noReward": "暂无奖励",
     "times": "次",
-    "me": "我"
+    "me": "我",
+    "checkIn": "签到",
+    "day": "第",
+    "switchCp": "切换",
+    "receivedLabel": "已领",
+    "claim": "领取",
+    "claimed": "已领取",
+    "locked": "未达成",
+    "claimSuccess": "领取成功",
+    "claimFail": "领取失败"
   },
   "ramadan": {
     "title": "斋月吉庆",

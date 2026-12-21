@@ -392,7 +392,16 @@
     "selectFail": "Seçim başarısız",
     "noReward": "Henüz ödül yok",
     "times": "x",
-    "me": "Ben"
+    "me": "Ben",
+    "checkIn": "Giriş",
+    "day": "Gün",
+    "switchCp": "Değiştir",
+    "receivedLabel": "alındı",
+    "claim": "Al",
+    "claimed": "Alındı",
+    "locked": "Ulaşılmadı",
+    "claimSuccess": "Başarıyla alındı",
+    "claimFail": "Alma başarısız"
   },
   "ramadan": {
     "title": "Ramadan Mubarak",

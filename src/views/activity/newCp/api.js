@@ -1,13 +1,10 @@
 /**
  * CP2026（新版 CP 活动）接口封装
  * 活动 key: cp2026
- * 基础路径: /h5doings/activity/cp2026
  * 鉴权: uid + ticket，不需要 language / os / appVersion / 签名
  * POST 接口使用表单参数（application/x-www-form-urlencoded）
  */
 import { get, postForm } from "@/utils/http.js";
-
-const BASE = "/h5doings/activity/cp2026";
 
 /** 公共参数：注入 uid + ticket */
 const withAuth = (store, params = {}) => ({
@@ -23,7 +20,7 @@ const withAuth = (store, params = {}) => ({
  * @returns {Promise} WebServiceMessage<ActivityCp2026ActivityVO>
  */
 export const page = (store, opts = {}) =>
-  postForm(`${BASE}/page`, withAuth(store, opts));
+  postForm("/h5doings/activity/cp2026/page", withAuth(store, opts));
 
 /**
  * 4.2 选择 CP（POST）
@@ -31,7 +28,7 @@ export const page = (store, opts = {}) =>
  * @returns {Promise} WebServiceMessage<ActivityCp2026CpVO>
  */
 export const select = (store, cpUid) =>
-  postForm(`${BASE}/select`, withAuth(store, { cpUid }));
+  postForm("/h5doings/activity/cp2026/select", withAuth(store, { cpUid }));
 
 /**
  * 4.3 情侣签到（POST）
@@ -39,7 +36,7 @@ export const select = (store, cpUid) =>
  * @returns {Promise} WebServiceMessage<ActivityCp2026SignVO>
  */
 export const sign = (store, cpUid) =>
-  postForm(`${BASE}/sign`, withAuth(store, { cpUid }));
+  postForm("/h5doings/activity/cp2026/sign", withAuth(store, { cpUid }));
 
 /**
  * 4.4 领取爱心值礼包（POST）
@@ -47,7 +44,7 @@ export const sign = (store, cpUid) =>
  * @returns {Promise} WebServiceMessage<List<PrizeVO>>
  */
 export const claim = (store, lv) =>
-  postForm(`${BASE}/claim`, withAuth(store, { lv }));
+  postForm("/h5doings/activity/cp2026/claim", withAuth(store, { lv }));
 
 /**
  * 4.5 前三周期 Top3（GET）
@@ -55,7 +52,7 @@ export const claim = (store, lv) =>
  * @returns {Promise} WebServiceMessage<List<ActivityCp2026HistoryVO>>
  */
 export const history = (store, type) =>
-  get(`${BASE}/history`, withAuth(store, { type }));
+  get("/h5doings/activity/cp2026/history", withAuth(store, { type }));
 
 /**
  * 4.6 当前周期完整榜单（GET）
@@ -65,7 +62,7 @@ export const history = (store, type) =>
  */
 export const rank = (store, type, opts = {}) =>
   get(
-    `${BASE}/rank`,
+    "/h5doings/activity/cp2026/rank",
     withAuth(store, {
       type,
       size: opts.size ?? 29,
@@ -80,10 +77,11 @@ export const rank = (store, type, opts = {}) =>
  * @returns {Promise} WebServiceMessage<Map<Integer, List<RankReward>>>
  */
 export const rankRewards = (store, groupType) =>
-  get(`${BASE}/rankRewards`, withAuth(store, { groupType }));
+  get("/h5doings/activity/cp2026/rankRewards", withAuth(store, { groupType }));
 
 /**
  * 4.8 兼容列表接口（POST，等价于 /page 不传 cpUid）
  * @deprecated 新前端建议直接使用 page
  */
-export const list = (store) => postForm(`${BASE}/list`, withAuth(store));
+export const list = (store) =>
+  postForm("/h5doings/activity/cp2026/list", withAuth(store));

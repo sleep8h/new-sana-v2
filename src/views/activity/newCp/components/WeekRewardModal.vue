@@ -12,7 +12,7 @@
         <div class="group-no">{{ group.label }}</div>
         <div class="reward-grid">
           <div class="reward-item" v-for="(item, i) in group.rewards" :key="i">
-            <img :src="item.url" class="reward-img" alt="" />
+            <img :src="item.rewardUrl || item.url" class="reward-img" alt="" />
             <div class="reward-name">{{ item.prizeName }}</div>
           </div>
         </div>

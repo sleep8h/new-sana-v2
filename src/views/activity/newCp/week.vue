@@ -2,9 +2,9 @@
 <template>
   <div class="week">
     <!-- 周榜奖励 -->
-    <div class="reward-icon"></div>
+    <div class="reward-icon" @click="emit('open-week-reward')"></div>
     <!-- 荣耀殿堂 -->
-    <div class="honour-icon"></div>
+    <div class="honour-icon" @click="emit('open-honor')"></div>
 
     <!-- 可滚动榜单区域（列表内部滚动，ME 行吸底） -->
     <div class="rank-scroll">
@@ -68,7 +68,7 @@ import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
 import * as api from "./api.js";
 
-defineEmits(["open-honor", "open-week-reward"]);
+const emit = defineEmits(["open-honor", "open-week-reward"]);
 
 const { t } = useI18n();
 const store = useMainStore();
@@ -127,6 +127,7 @@ onMounted(fetchRank);
     height: 66px;
     background: url("@/assets/activity/newCp/reward.png") no-repeat center center;
     background-size: 100% 100%;
+    cursor: pointer;
   }
   .honour-icon {
     position: absolute;
@@ -137,6 +138,7 @@ onMounted(fetchRank);
     height: 88px;
     background: url("@/assets/activity/newCp/honour.png") no-repeat center center;
     background-size: 100% 100%;
+    cursor: pointer;
   }
   // 可滚动榜单区域（flex 子项必须 min-height:0，否则会被内容撑高而无法滚动）
   .rank-scroll {

@@ -1,59 +1,93 @@
-<!-- 心动过山车 tab -->
+<!-- 心动过山车 tab（按设计稿重构） -->
 <template>
   <div class="roller">
-    <!-- 城堡/过山车背景 + 滚动头像 -->
-    <div class="castle-wrap">
-      <div class="castle-inner">
-        <div class="castle-bg"></div>
-        <div class="avatar-marquee">
-          <div class="marquee-item" v-for="(item, index) in avatarList" :key="index">
-            <img :src="item.avatar" alt="" />
-            <img :src="item.reAvatar" alt="" />
+    <!-- 顶部公告：送金币礼物得爱心值 -->
+    <div class="notice">
+      <span class="notice-gift"></span>
+      <span class="notice-text">{{ t("cp.rollerNotice") }}</span>
+    </div>
+
+    <!-- 城堡过山车：横向长图，超出左右滑动，轨道上悬浮达成档位的 CP -->
+    <div class="coaster-wrap">
+      <div class="coaster-scroll">
+        <div class="coaster-stage">
+          <img class="coaster-img" src="@/assets/activity/newCp/rollerCoaster.png" alt="" />
+          <div
+            class="cp-badge"
+            v-for="(item, index) in coasterBadges"
+            :key="index"
+            :style="{ left: item.x, top: item.y }"
+          >
+            <div class="badge-avatars">
+              <img :src="item.avatar" alt="" />
+              <img :src="item.reAvatar" alt="" />
+            </div>
+            <span class="chevrons"></span>
+            <div class="badge-love">{{ formatK(item.loveNum) }}</div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 粉色小火车 + 爱心进度条（按当前 CP 本周爱心值 / 最高礼包档位） -->
-    <div class="train-wrap">
-      <div class="progress-bar">
-        <div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
-        <div class="train" :style="{ left: progressPercent + '%' }">🚂</div>
-      </div>
-      <div class="milestones">
-        <div class="milestone" v-for="(m, i) in milestones" :key="i">
-          <div class="milestone-num">{{ formatNum(m) }}</div>
-          <div class="milestone-gift">🎁</div>
+    <!-- 小火车 + 当前 CP + 切换 CP -->
+    <div class="train-row">
+      <div class="train">
+        <div class="train-cp" v-if="selfCp.avatar">
+          <img :src="selfCp.avatar" alt="" />
+          <img :src="selfCp.reAvatar" alt="" />
+        </div>
+        <div class="train-love">
+          <span class="heart"></span>
+          <span class="num">{{ formatK(selfCp.loveValue) }}</span>
         </div>
       </div>
+      <div class="switch-btn" @click="onChoose">{{ t("cp.switchCp") }}</div>
+      <span class="deco-heart deco-heart-1"></span>
+      <span class="deco-heart deco-heart-2"></span>
     </div>
 
-    <!-- 当前 CP 爱心数 + 签到按钮 + 选择CP按钮 -->
-    <div class="self-bar">
-      <div class="self-info">
-        <img :src="selfCp.avatar" class="avatar" alt="" />
-        <div class="love-num">💗 {{ formatNum(selfCp.loveValue || 0) }}</div>
-      </div>
-      <!-- 签到按钮：canSignToday 才可点 -->
+    <!-- 档位进度：礼物 + 档位数值 -->
+    <div class="milestones">
       <div
-        class="sign-btn"
-        :class="{ 'sign-btn-disabled': !signInfo.canSignToday }"
-        @click="onSign"
+        class="ms"
+        v-for="(pack, index) in giftPacks"
+        :key="index"
+        :class="{ 'is-active': pack.lv === selectedLv }"
+        @click="selectedLv = pack.lv"
       >
-        {{ signInfo.canSignToday ? t("cp.sign") : t("cp.signed") }}
+        <span class="ms-gift" :class="{ 'is-open': pack.received }"></span>
+        <span class="ms-num">{{ formatK(pack.lv) }}</span>
+        <span class="ms-received" v-if="pack.received">{{ t("cp.receivedLabel") }}</span>
       </div>
-      <div class="choose-btn" @click="onChoose">{{ t("cp.chooseCp") }}</div>
     </div>
 
-    <!-- 奖励按钮（弹奖励弹窗，领取爱心值礼包） -->
-    <div class="reward-btn" @click="$emit('open-reward')">
-      {{ t("cp.reward") }}
+    <!-- 奖励面板：当前选中档位的奖励内容 -->
+    <div class="reward-panel" v-if="selectedPack">
+      <div class="panel-title">{{ formatK(selectedPack.lv) }} {{ t("cp.reward") }}</div>
+      <div class="received-ribbon" v-if="selectedPack.received">{{ t("cp.claimed") }}</div>
+
+      <div class="reward-grid">
+        <div class="reward-cell" v-for="(r, i) in selectedRewards" :key="i">
+          <div class="cell-img">
+            <img :src="r.rewardUrl || r.url" alt="" />
+          </div>
+          <div class="cell-label">{{ formatK(selectedPack.lv) }} {{ t("cp.reward") }}</div>
+        </div>
+      </div>
+
+      <div
+        class="claim-btn"
+        :class="{ 'is-disabled': !selectedPack.canReceive }"
+        @click="onClaim"
+      >
+        {{ claimText }}
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
 import { showToast } from "vant";
@@ -73,42 +107,97 @@ const props = defineProps({
 
 const emit = defineEmits(["open-choose", "open-reward", "refresh"]);
 
-const avatarList = ref([]); // 滚动头像列表（用本周 Top3 填充）
-// 当前选择的 CP（ActivityCp2026CpVO：uid/nick/avatar/intimacy/loveValue/selected）
+// 当前选择的 CP（ActivityCp2026CpVO：uid/nick/avatar/reAvatar/loveValue）
 const selfCp = ref({});
-// 当前 CP 签到信息（ActivityCp2026SignVO）
-const signInfo = ref({ canSignToday: false, todaySigned: false });
 // 爱心值礼包档位（ActivityCp2026GiftPackVO[]）
 const giftPacks = ref([]);
+// 当前选中的档位 lv
+const selectedLv = ref(null);
 
-// 礼包档位（milestones）：取 giftPacks 的 lv 列表
-const milestones = computed(() => giftPacks.value.map((g) => g.lv));
-// 进度百分比：当前 CP 本周爱心值 / 最高档位
-const progressPercent = computed(() => {
-  const cur = selfCp.value.loveValue || 0;
-  const maxLv = milestones.value.length ? Math.max(...milestones.value) : 100000;
-  if (!maxLv) return 0;
-  return Math.min(100, (cur / maxLv) * 100);
+// 城堡过山车轨道上 CP 卡片的坐标（相对长图的百分比，坐标点为卡片中心）
+const BADGE_POS = [
+  { x: "13%", y: "34%" },
+  { x: "29%", y: "62%" },
+  { x: "41%", y: "13%" },
+  { x: "43%", y: "53%" },
+  { x: "63%", y: "32%" },
+  { x: "74%", y: "14%" },
+  { x: "87%", y: "45%" },
+];
+// 档位达成 CP：接口字段待补，先用占位数据预览布局
+const MOCK_COASTER_BADGES = [
+  150000, 500000, 1000000, 2500000, 5000000, 10000000, 15000000,
+].map((loveNum, i) => ({
+  avatar: `https://i.pravatar.cc/150?img=${i * 4 + 5}`,
+  reAvatar: `https://i.pravatar.cc/150?img=${i * 4 + 9}`,
+  loveNum,
+}));
+const coasterBadges = ref([]);
+
+// 当前选中档位
+const selectedPack = computed(
+  () => giftPacks.value.find((p) => p.lv === selectedLv.value) || giftPacks.value[0] || null,
+);
+
+// 爱心值礼包奖励配置：rankRewards(groupType=1) 返回 Map<档位lv, PrizeVO[]>
+const rewardMap = ref({});
+
+const fetchRewards = async () => {
+  try {
+    const res = await api.rankRewards(store, 1);
+    if (res?.code === 200) {
+      rewardMap.value = res.data || {};
+    } else {
+      console.error("rankRewards error:", res?.message);
+    }
+  } catch (e) {
+    console.error("rollerRewards error", e);
+  }
+};
+
+onMounted(fetchRewards);
+
+// 奖励面板内容：优先取 rankRewards 配置，未配置时兜底用 /page 的 giftPacks.rewards
+const selectedRewards = computed(() => {
+  const pack = selectedPack.value;
+  if (!pack) return [];
+  return rewardMap.value[String(pack.lv)] || pack.rewards || [];
 });
 
-// 大数字格式化（K/M）
-const formatNum = (num) => {
+// 数值缩写：150000 → 150k，1000000 → 1M
+const formatK = (num) => {
   const n = Number(num) || 0;
-  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
-  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
-  return n;
+  if (n >= 1e6) return `${+(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e3) return `${Math.round(n / 1e3)}k`;
+  return `${n}`;
 };
+
+// 按钮文案：已领取 / 可领取 / 未达成
+const claimText = computed(() => {
+  const p = selectedPack.value;
+  if (!p) return t("cp.claim");
+  if (p.received) return t("cp.claimed");
+  return p.canReceive ? t("cp.claim") : t("cp.locked");
+});
 
 // 用 props.pageData 填充本地状态
 const fillFromPageData = () => {
   const data = props.pageData || {};
   selfCp.value = data.selectedCp || {};
-  signInfo.value = data.signInfo || { canSignToday: false, todaySigned: false };
   giftPacks.value = data.giftPacks || [];
-  // 摩天轮本周 Top3 作为滚动头像
-  avatarList.value = (data.weekTop3 || []).map((item) => ({
+  // 默认选中：第一个可领取的档位，否则第一个档位
+  if (!giftPacks.value.some((p) => p.lv === selectedLv.value)) {
+    const firstClaimable = giftPacks.value.find((p) => p.canReceive);
+    selectedLv.value = firstClaimable ? firstClaimable.lv : giftPacks.value[0]?.lv ?? null;
+  }
+  // 城堡过山车：有数据用接口的 weekTop3，没有先用占位数据预览
+  const badges = data.weekTop3?.length ? data.weekTop3 : MOCK_COASTER_BADGES;
+  coasterBadges.value = badges.slice(0, BADGE_POS.length).map((item, i) => ({
     avatar: item.avatar,
     reAvatar: item.reAvatar,
+    loveNum: item.integral ?? item.loveNum ?? 0,
+    x: BADGE_POS[i]?.x || "0%",
+    y: BADGE_POS[i]?.y || "0%",
   }));
 };
 
@@ -118,194 +207,460 @@ const onChoose = () => {
   emit("open-choose");
 };
 
-// 情侣签到（POST /sign，必须传当前选择的 cpUid）
-const onSign = async () => {
-  if (!signInfo.value.canSignToday) {
-    showToast(t("cp.signed"));
+// 领取爱心值礼包（POST /claim，lv 为档位阈值）
+const onClaim = async () => {
+  const pack = selectedPack.value;
+  if (!pack) return;
+  if (pack.received) {
+    showToast(t("cp.claimed"));
     return;
   }
-  const cpUid = selfCp.value.uid;
-  if (!cpUid) {
-    showToast(t("cp.noCp"));
+  if (!pack.canReceive) {
+    showToast(t("cp.locked"));
     return;
   }
   try {
-    const res = await api.sign(store, cpUid);
+    const res = await api.claim(store, pack.lv);
     if (res?.code === 200) {
-      showToast(t("cp.signSuccess"));
-      // 签到成功后用返回的签到信息更新本地状态，并通知父组件刷新整页
-      signInfo.value = res.data || signInfo.value;
+      showToast(t("cp.claimSuccess"));
       emit("refresh");
     } else {
-      showToast(res?.message || t("cp.signFail"));
+      showToast(res?.message || t("cp.claimFail"));
     }
   } catch (e) {
-    console.error("sign error", e);
+    console.error("claim error", e);
   }
 };
 </script>
 
 <style lang="scss" scoped>
 .roller {
+  position: relative;
   width: 100%;
-  height: 899px;
+  min-height: 900px;
+  padding: 8px 15px 24px;
+  box-sizing: border-box;
   background: url("@/assets/activity/newCp/bg1.png") no-repeat top center;
-  background-size: 100% auto;
+  background-size: 100% 100%;
 
-  .castle-wrap {
-    position: relative;
-    width: 360px; // 708÷2 + 边框宽度（3px×2）
-    height: 295px; // 578÷2 + 边框宽度（3px×2）
-    margin: 16.5px auto 0;
-    border-radius: 10px; // 15px÷2 + padding
-    // 渐变边框：外层背景是渐变，通过 padding 露出来
-    background: linear-gradient(180deg, #ffcece 0%, #ff6b6b 100%);
-    margin-bottom: 16px;
-    padding: 4px;
-
-    .castle-inner {
-      position: relative;
-      // width: 744px;
-      // height: 320px;
-      width: 686px;
-      height: 295px;
-      border-radius: 7px; // 15px÷2 - padding
+  // ===== 顶部公告 =====
+  .notice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 345px;
+    height: 26px;
+    margin: 0 auto 8px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    background: linear-gradient(90deg, rgba(255, 158, 203, 0.9) 0%, rgba(255, 95, 174, 0.9) 100%);
+    box-shadow: 0 2px 6px rgba(160, 0, 80, 0.25);
+    .notice-gift {
+      width: 18px;
+      height: 20px;
+      background: url("@/assets/activity/newCp/giftUnLock.png") center center no-repeat;
+      background-size: 100% 100%;
+      flex-shrink: 0;
+    }
+    .notice-text {
+      font-family: Inter, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(150, 0, 70, 0.45);
+      white-space: nowrap;
       overflow: hidden;
-      background: url("@/assets/images/rollerCoaster/rollerCoaster.png");
-      background-size: cover;
+      text-overflow: ellipsis;
+    }
+  }
 
-      .castle-bg {
-        width: 100%;
-        height: 100%;
-        // background: url("@/assets/images/rollerCoaster/rollerCoaster.png");
-        // background-size: cover;
+  // ===== 城堡过山车 =====
+  .coaster-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 345px;
+    margin: 0 auto 6px;
+    padding: 3px;
+    box-sizing: border-box;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #ffd3d3 0%, #ff5f8f 100%);
+    box-shadow: 0 4px 10px rgba(120, 0, 50, 0.3);
+    overflow: hidden;
+
+    // 横向滚动容器：长图超出时可左右滑动
+    .coaster-scroll {
+      width: 100%;
+      border-radius: 10px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
       }
-      // 头像行：内容超出可左右滑动
-      .avatar-marquee {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        height: 50px;
+    }
+
+    // 长图舞台：高度固定 190，宽度跟随图片比例撑开
+    .coaster-stage {
+      position: relative;
+      width: max-content;
+      height: 190px;
+
+      .coaster-img {
+        display: block;
+        width: auto;
+        height: 190px;
+        max-width: none;
+      }
+    }
+
+    .cp-badge {
+      position: absolute;
+      z-index: 2;
+      width: 86px;
+      height: 46px;
+      transform: translate(-50%, -50%);
+
+      .badge-avatars {
         display: flex;
-        gap: 8px;
-        padding: 0 8px;
-        overflow-x: auto;
-        overflow-y: hidden;
-        -webkit-overflow-scrolling: touch;
-        .marquee-item {
-          display: flex;
-          flex-shrink: 0;
-          .avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            border: 2px solid #ff69b4;
+        img {
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          border: 2px solid #ffd3e8;
+          object-fit: cover;
+          background: #6c5c78;
+          & + img {
+            margin-left: -10px;
+            z-index: 1;
           }
         }
       }
+
+      // 双箭头（沿轨道方向）
+      .chevrons {
+        position: absolute;
+        left: 58px;
+        top: 6px;
+        width: 22px;
+        height: 18px;
+        background: url("@/assets/activity/newCp/arrow.png") center center no-repeat;
+        background-size: 100% 100%;
+      }
+
+      // 爱心值胶囊
+      .badge-love {
+        position: absolute;
+        left: 2px;
+        top: 30px;
+        height: 16px;
+        line-height: 16px;
+        padding: 0 8px;
+        border-radius: 8px;
+        background: linear-gradient(180deg, #ffb6dd 0%, #ff4fa5 100%);
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        color: #fff;
+        font-family: Inter, sans-serif;
+        font-size: 10px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
     }
   }
 
-  .train-wrap {
+  // ===== 小火车 + 切换 CP =====
+  .train-row {
+    position: relative;
     width: 100%;
-    padding: 0 16px;
-    box-sizing: border-box;
-    margin-bottom: 16px;
-    .progress-bar {
-      position: relative;
-      width: 100%;
-      height: 20px;
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: 10px;
-      .progress-fill {
+    max-width: 345px;
+    height: 92px;
+    margin: 0 auto;
+
+    .train {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 135px;
+      height: 108px;
+      background: url("@/assets/activity/newCp/train.png") center center no-repeat;
+      background-size: 100% 100%;
+
+      // 当前 CP 头像（叠在火车左侧）
+      .train-cp {
         position: absolute;
-        left: 0;
-        top: 0;
-        height: 100%;
-        background: linear-gradient(90deg, #ff69b4, #ff1493);
-        border-radius: 10px;
+        left: 18px;
+        top: -4px;
+        display: flex;
+        img {
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          border: 2px solid #ffd3e8;
+          object-fit: cover;
+          background: #6c5c78;
+          & + img {
+            margin-left: -10px;
+            z-index: 1;
+          }
+        }
       }
-      .train {
+      // 爱心值胶囊
+      .train-love {
         position: absolute;
-        top: -15px;
-        font-size: 24px;
-        transform: translateX(-50%);
+        left: 26px;
+        top: 30px;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        height: 18px;
+        padding: 0 8px;
+        border-radius: 9px;
+        background: linear-gradient(180deg, #ffb6dd 0%, #ff4fa5 100%);
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        .heart {
+          width: 12px;
+          height: 11px;
+          background: url("@/assets/activity/newCp/loveIcon.png") center center no-repeat;
+          background-size: 100% 100%;
+        }
+        .num {
+          font-family: Inter, sans-serif;
+          font-size: 10px;
+          font-weight: 800;
+          color: #fff;
+          line-height: 1;
+        }
       }
     }
-    .milestones {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 8px;
-      .milestone {
-        text-align: center;
-        .milestone-num {
-          color: #ffd700;
-          font-size: 12px;
-          font-weight: bold;
-        }
-        .milestone-gift {
-          font-size: 20px;
-        }
+
+    // 切换 CP 按钮
+    .switch-btn {
+      position: absolute;
+      left: 150px;
+      top: 26px;
+      width: 104px;
+      height: 37px;
+      line-height: 37px;
+      text-align: center;
+      background: url("@/assets/activity/newCp/switch.png") center center no-repeat;
+      background-size: 100% 100%;
+      color: #fff;
+      font-family: Inter, sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      text-shadow: 0 1px 2px rgba(150, 0, 70, 0.5);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    // 右侧小爱心点缀
+    .deco-heart {
+      position: absolute;
+      background: url("@/assets/activity/newCp/loveIcon.png") center center no-repeat;
+      background-size: 100% 100%;
+      &.deco-heart-1 {
+        left: 262px;
+        top: 64px;
+        width: 14px;
+        height: 13px;
+      }
+      &.deco-heart-2 {
+        left: 276px;
+        top: 70px;
+        width: 10px;
+        height: 9px;
       }
     }
   }
 
-  .self-bar {
+  // ===== 档位进度 =====
+  .milestones {
+    position: relative;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
-    margin-bottom: 12px;
-    .self-info {
+    justify-content: space-around;
+    align-items: flex-end;
+    width: 100%;
+    max-width: 345px;
+    margin: 0 auto 10px;
+    padding: 18px 4px 2px;
+    box-sizing: border-box;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+
+    // 粉色底条
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 40px;
+      height: 26px;
+      border-radius: 13px;
+      background: linear-gradient(90deg, #ff9a9a 0%, #ff6f9e 100%);
+      opacity: 0.9;
+    }
+
+    .ms {
+      position: relative;
+      z-index: 1;
+      flex: 0 0 auto;
+      width: 54px;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      .avatar {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        border: 2px solid #ff69b4;
-        margin-right: 4px;
+      cursor: pointer;
+
+      .ms-gift {
+        width: 30px;
+        height: 34px;
+        background: url("@/assets/activity/newCp/giftLock.png") center center no-repeat;
+        background-size: 100% 100%;
+        &.is-open {
+          background-image: url("@/assets/activity/newCp/giftUnLock.png");
+        }
       }
-      .love-num {
-        color: #ff69b4;
-        font-weight: bold;
-        margin-left: 8px;
+      .ms-num {
+        margin-top: 2px;
+        font-family: Inter, sans-serif;
+        font-size: 12px;
+        font-weight: 800;
+        color: #fff;
+        line-height: 14px;
+        text-shadow: 0 1px 2px rgba(120, 0, 50, 0.4);
       }
-    }
-    .choose-btn {
-      padding: 6px 16px;
-      background: linear-gradient(180deg, #ff69b4, #ff1493);
-      border-radius: 16px;
-      color: #fff;
-      font-size: 14px;
-    }
-    .sign-btn {
-      padding: 6px 16px;
-      background: linear-gradient(180deg, #ffd700, #ffaa00);
-      border-radius: 16px;
-      color: #fff;
-      font-size: 14px;
-      font-weight: bold;
-      &.sign-btn-disabled {
-        background: rgba(255, 255, 255, 0.3);
-        color: rgba(255, 255, 255, 0.7);
+      .ms-received {
+        margin-top: 2px;
+        height: 14px;
+        line-height: 14px;
+        padding: 0 6px;
+        border-radius: 7px;
+        background: url("@/assets/activity/newCp/receivedBtn.png") center center no-repeat;
+        background-size: 100% 100%;
+        color: #d6006f;
+        font-family: Inter, sans-serif;
+        font-size: 9px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      &.is-active .ms-num {
+        color: #fff7b0;
       }
     }
   }
 
-  .reward-btn {
+  // ===== 奖励面板 =====
+  .reward-panel {
+    position: relative;
     width: 100%;
-    height: 40px;
-    line-height: 40px;
-    text-align: center;
-    background: linear-gradient(180deg, #ffd700, #ffaa00);
-    border-radius: 20px;
-    color: #fff;
-    font-weight: bold;
-    font-size: 16px;
+    max-width: 345px;
+    min-height: 430px;
+    margin: 0 auto;
+    padding: 54px 26px 18px;
+    box-sizing: border-box;
+    background: url("@/assets/activity/newCp/trainRewardBg.png") center center no-repeat;
+    background-size: 100% 100%;
+
+    .panel-title {
+      position: absolute;
+      top: 40px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-family: Inter, sans-serif;
+      font-size: 20px;
+      font-weight: 900;
+      background: linear-gradient(180deg, #ff7db4 0%, #d4005a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.5px;
+    }
+
+    // 已领角标
+    .received-ribbon {
+      position: absolute;
+      top: 62px;
+      right: 18px;
+      width: 54px;
+      height: 24px;
+      line-height: 24px;
+      text-align: center;
+      background: url("@/assets/activity/newCp/receivedBtn.png") center center no-repeat;
+      background-size: 100% 100%;
+      color: #c5006a;
+      font-family: Inter, sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .reward-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px 8px;
+
+      .reward-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+
+        .cell-img {
+          width: 100%;
+          aspect-ratio: 1 / 1;
+          border-radius: 8px;
+          background: linear-gradient(180deg, #ff6cae 0%, #ee0f78 100%);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 4px rgba(150, 0, 60, 0.3);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          overflow: hidden;
+          img {
+            width: 84%;
+            height: 84%;
+            object-fit: contain;
+          }
+        }
+
+        .cell-label {
+          margin-top: 4px;
+          font-family: Inter, sans-serif;
+          font-size: 11px;
+          font-weight: 800;
+          color: #d6006f;
+        }
+      }
+    }
+
+    // 领取按钮
+    .claim-btn {
+      width: 150px;
+      height: 38px;
+      line-height: 38px;
+      margin: 16px auto 0;
+      text-align: center;
+      border-radius: 19px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      background: linear-gradient(180deg, #ffb1dc 0%, #ef3d98 100%);
+      color: #fff;
+      font-family: Inter, sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      text-shadow: 0 1px 2px rgba(150, 0, 70, 0.5);
+      box-shadow: 0 3px 0 #a30f55;
+      cursor: pointer;
+
+      &.is-disabled {
+        filter: grayscale(0.5);
+        opacity: 0.7;
+        cursor: default;
+      }
+    }
   }
 }
 </style>

@@ -392,7 +392,16 @@
     "selectFail": "Select failed",
     "noReward": "No rewards yet",
     "times": "x",
-    "me": "Me"
+    "me": "Me",
+    "checkIn": "Check-in",
+    "day": "Day",
+    "switchCp": "Switch",
+    "receivedLabel": "received",
+    "claim": "Claim",
+    "claimed": "Claimed",
+    "locked": "Not reached",
+    "claimSuccess": "Claimed successfully",
+    "claimFail": "Claim failed"
   },
   "ramadan": {
     "title": "Ramadan Mubarak",

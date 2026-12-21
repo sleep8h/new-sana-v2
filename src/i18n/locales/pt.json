@@ -392,7 +392,16 @@
     "selectFail": "Falha na seleção",
     "noReward": "Sem recompensas ainda",
     "times": "x",
-    "me": "Eu"
+    "me": "Eu",
+    "checkIn": "Check-in",
+    "day": "Dia",
+    "switchCp": "Trocar",
+    "receivedLabel": "recebido",
+    "claim": "Resgatar",
+    "claimed": "Resgatado",
+    "locked": "Não alcançado",
+    "claimSuccess": "Resgatado com sucesso",
+    "claimFail": "Falha ao resgatar"
   },
   "ramadan": {
     "title": "Ramadan Mubarak",

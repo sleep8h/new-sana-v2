@@ -392,7 +392,16 @@
     "selectFail": "فشل الاختيار",
     "noReward": "لا توجد مكافآت بعد",
     "times": "×",
-    "me": "أنا"
+    "me": "أنا",
+    "checkIn": "تسجيل الوصول",
+    "day": "يوم",
+    "switchCp": "تبديل",
+    "receivedLabel": "تم الاستلام",
+    "claim": "استلام",
+    "claimed": "تم الاستلام",
+    "locked": "لم يتم الوصول",
+    "claimSuccess": "تم الاستلام بنجاح",
+    "claimFail": "فشل الاستلام"
   },
   "ramadan": {
     "title": "رمضان مبارك",
