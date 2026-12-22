@@ -4,16 +4,10 @@
     <!-- 返回 -->
     <div
       class="nav-container"
-      :class="
-        store.language !== 'ar' ? 'nav-container-left' : 'nav-container-right'
-      "
+      :class="store.language !== 'ar' ? 'nav-container-left' : 'nav-container-right'"
       @click="back"
     >
-      <img
-        v-if="store.language !== 'ar'"
-        src="@/assets/common/left-black-icon@2x.png"
-        alt=""
-      />
+      <img v-if="store.language !== 'ar'" src="@/assets/common/left-black-icon@2x.png" alt="" />
       <img v-else src="@/assets/common/right-black-icon@2x.png" alt="" />
     </div>
 
@@ -25,12 +19,8 @@
       <div class="sign-entry" @click="showSign = true"></div>
       <!-- 双倒计时（周/月） -->
       <div class="count-wrap">
-        <div class="count-item">
-          {{ t("cp.weekCountdown") }}: {{ weekCountdownText }}
-        </div>
-        <div class="count-item">
-          {{ t("cp.monthCountdown") }}: {{ monthCountdownText }}
-        </div>
+        <div class="count-item">{{ t("cp.weekCountdown") }}: {{ weekCountdownText }}</div>
+        <div class="count-item">{{ t("cp.monthCountdown") }}: {{ monthCountdownText }}</div>
       </div>
 
       <!-- 摩天轮区域：5 对 CP 卡片绕摩天轮旋转，但卡片本身保持正立 -->
@@ -65,9 +55,7 @@
                 </div>
               </div>
               <!-- 爱心数 + 小爱心图标 -->
-              <div class="love-num">
-                {{ formatNum(item.loveNum) }} <span class="love-icon"></span>
-              </div>
+              <div class="love-num">{{ formatNum(item.loveNum) }} <span class="love-icon"></span></div>
             </div>
           </div>
         </div>
@@ -95,16 +83,8 @@
         @open-reward="showRollerReward = true"
         @refresh="fetchHeaderData"
       />
-      <Week
-        v-else-if="curTab === 2"
-        @open-honor="showHonor = true"
-        @open-week-reward="showWeekReward = true"
-      />
-      <Month
-        v-else-if="curTab === 3"
-        @open-honor="showHonor = true"
-        @open-month-reward="showMonthReward = true"
-      />
+      <Week v-else-if="curTab === 2" @open-honor="showHonor = true" @open-week-reward="showWeekReward = true" />
+      <Month v-else-if="curTab === 3" @open-honor="showHonor = true" @open-month-reward="showMonthReward = true" />
     </div>
 
     <!-- 弹窗 -->
@@ -114,19 +94,10 @@
       @close="showChoose = false"
       @selected="onCpSelected"
     />
-    <HonorHall
-      v-if="showHonor"
-      :type="curTab === 2 ? 'week' : 'month'"
-      @close="showHonor = false"
-    />
+    <HonorHall v-if="showHonor" :type="curTab === 2 ? 'week' : 'month'" @close="showHonor = false" />
     <WeekRewardModal v-if="showWeekReward" @close="showWeekReward = false" />
     <MonthRewardModal v-if="showMonthReward" @close="showMonthReward = false" />
-    <SignModal
-      v-if="showSign"
-      :pageData="pageData"
-      @close="showSign = false"
-      @refresh="fetchHeaderData"
-    />
+    <SignModal v-if="showSign" :pageData="pageData" @close="showSign = false" @refresh="fetchHeaderData" />
   </div>
 </template>
 
@@ -289,14 +260,21 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .page {
-  width: 100vw;
+  // 用 100% 而非 100vw：100vw 含竖向滚动条宽度，RTL 下会造成左侧溢出一片空白
+  width: 100%;
   height: 100vh;
   overflow-y: auto;
-  font-family: Inter;
-  overflow-x: hidden;
-  // background-color: #1a0b3d;
-  font-family:
-    LogoSCUnboundedSans, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  // clip 不建立横向滚动容器，避免 RTL 下滚轮触发横向滚动把内容推偏、左侧露白
+  overflow-x: clip;
+  font-family: Inter, LogoSCUnboundedSans, system-ui, Avenir, Helvetica, Arial, sans-serif;
+
+  // 阿语：滚动容器按 LTR 处理（滚动条在右、溢出裁右侧），内部各区块仍保持 RTL
+  // &.page-ar {
+  //   direction: ltr;
+  //   > * {
+  //     direction: rtl;
+  //   }
+  // }
 
   .nav-container {
     position: fixed;
@@ -336,8 +314,7 @@ onUnmounted(() => {
       width: 77px;
       height: 59px;
       line-height: 49px;
-      background: url("@/assets/activity/newCp/ruleBtn.png") center center
-        no-repeat;
+      background: url("@/assets/activity/newCp/ruleBtn.png") center center no-repeat;
       background-size: 100% 100%;
       color: #ffffff;
       font-weight: bold;
@@ -353,11 +330,10 @@ onUnmounted(() => {
       position: absolute;
       z-index: 100;
       right: 2px;
-      top: 652px;
+      top: 622px;
       width: 73px;
       height: 72px;
-      background: url("@/assets/activity/newCp/signInBtn.png") center center
-        no-repeat;
+      background: url("@/assets/activity/newCp/signInBtn.png") center center no-repeat;
       background-size: 100% 100%;
       cursor: pointer;
     }
@@ -366,17 +342,17 @@ onUnmounted(() => {
       position: absolute;
       top: 220px; // 567.21 ÷ 2，向上取整
       left: 70px; // 145 ÷ 2，向上取整
-      width: 100%; // 506 ÷ 2
+      width: auto; // 506 ÷ 2
       height: 34px; // 68 ÷ 2
       display: flex;
       flex-direction: column;
       gap: 3px;
       .count-item {
+        width: auto;
         font-family: Inter, sans-serif;
         font-weight: bold;
         font-size: 15px;
         line-height: 15px;
-        letter-spacing: 0;
         color: #c70060; // 深玫红
         text-shadow: 0px 6px 4px rgba(68, 0, 0, 0.25);
       }
@@ -404,8 +380,7 @@ onUnmounted(() => {
           position: absolute;
           width: 379px;
           height: 402px;
-          background: url("@/assets/activity/newCp/giantWheel.png") center
-            center no-repeat;
+          background: url("@/assets/activity/newCp/giantWheel.png") center center no-repeat;
           background-size: 100% 100%;
         }
 
@@ -419,8 +394,7 @@ onUnmounted(() => {
 
           // 第一名特殊背景
           &.cp-card-first .card-inner {
-            background: url("@/assets/activity/newCp/loveBg1.png") center center
-              no-repeat;
+            background: url("@/assets/activity/newCp/loveBg1.png") center center no-repeat;
             background-size: 100% 100%;
             // 第一名爱心数用深玫红，避免浅色底上看不清
             .love-num {
@@ -433,8 +407,7 @@ onUnmounted(() => {
             will-change: transform;
             width: 137px;
             height: 144px;
-            background: url("@/assets/activity/newCp/loveBg.png") center center
-              no-repeat;
+            background: url("@/assets/activity/newCp/loveBg.png") center center no-repeat;
             background-size: 100% 100%;
             position: relative;
             .card-no {
@@ -500,8 +473,7 @@ onUnmounted(() => {
                 position: relative;
                 width: 55px;
                 height: 55px;
-                background: url("@/assets/activity/newCp/avatarBottom.png")
-                  center center no-repeat;
+                background: url("@/assets/activity/newCp/avatarBottom.png") center center no-repeat;
                 background-size: 100% 100%;
                 display: flex;
                 justify-content: center;
@@ -538,15 +510,13 @@ onUnmounted(() => {
               .love-icon {
                 width: 20px;
                 height: 17px;
-                background: url("@/assets/activity/newCp/loveIcon.png") center
-                  center no-repeat;
+                background: url("@/assets/activity/newCp/loveIcon.png") center center no-repeat;
                 background-size: 100% 100%;
               }
             }
           }
         }
       }
-
     }
 
     .tab-list {
@@ -586,8 +556,7 @@ onUnmounted(() => {
           bottom: 0;
           width: 125px; // 未选中图 249÷2
           height: 73px; // 146÷2
-          background: url("@/assets/activity/newCp/tabHide.png") center center
-            no-repeat;
+          background: url("@/assets/activity/newCp/tabHide.png") center center no-repeat;
           background-size: 100% 100%;
         }
 

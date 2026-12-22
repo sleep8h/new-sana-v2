@@ -26,6 +26,8 @@ html {
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+  /* RTL（阿语）下出现横向溢出时，避免文档级滚动导致左侧露白 */
+  overflow-x: hidden;
 }
 
 a {

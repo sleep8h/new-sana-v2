@@ -1,6 +1,6 @@
 <!-- 周榜 tab（按设计稿重构） -->
 <template>
-  <div class="week">
+  <div class="week" :class="{ 'no-self': !selfRank.uid, 'is-ar': store.language === 'ar' }">
     <!-- 周榜奖励 -->
     <div class="reward-icon" @click="emit('open-week-reward')"></div>
     <!-- 荣耀殿堂 -->
@@ -9,7 +9,23 @@
     <!-- 可滚动榜单区域（列表内部滚动，ME 行吸底） -->
     <div class="rank-scroll">
       <div class="rank-list">
-        <div class="rank-item" :class="'rank-' + (index + 1)" v-for="(item, index) in rankList" :key="index">
+        <!-- 加载骨架 -->
+        <template v-if="loading">
+          <div class="sk-item" v-for="n in 5" :key="'sk' + n">
+            <div class="sk-tag"></div>
+            <div class="sk-user">
+              <div class="sk-avatar"></div>
+              <div class="sk-line"></div>
+            </div>
+            <div class="sk-love"></div>
+            <div class="sk-user">
+              <div class="sk-avatar"></div>
+              <div class="sk-line"></div>
+            </div>
+          </div>
+        </template>
+        <template v-else>
+          <div class="rank-item" :class="'rank-' + (index + 1)" v-for="(item, index) in rankList" :key="index">
           <!-- 顶部粉色胶囊标签 TOP1/2/3/4 -->
           <div class="rank-tag">
             <span>{{ `TOP${index + 1}` }}</span>
@@ -19,7 +35,9 @@
             <div class="avatar-wrap">
               <img :src="item.avatar" class="avatar" alt="" />
             </div>
-            <div class="user-name">{{ item.username || "Username" }}</div>
+            <div class="user-name">
+              <span>{{ item.username || "Username" }}</span>
+            </div>
           </div>
           <!-- 中间深玫红爱心数字块 -->
           <div class="love-block">
@@ -31,9 +49,12 @@
             <div class="avatar-wrap">
               <img :src="item.reAvatar" class="avatar" alt="" />
             </div>
-            <div class="user-name">{{ item.reUsername || "Username" }}</div>
+            <div class="user-name">
+              <span>{{ item.reUsername || "Username" }}</span>
+            </div>
           </div>
         </div>
+        </template>
       </div>
     </div>
 
@@ -46,7 +67,9 @@
         <div class="avatar-wrap">
           <img :src="selfRank.avatar" class="avatar" alt="" />
         </div>
-        <div class="user-name">{{ selfRank.username || "Username" }}</div>
+        <div class="user-name">
+          <span>{{ selfRank.username || "Username" }}</span>
+        </div>
       </div>
       <div class="love-block">
         <span class="heart-icon"></span>
@@ -56,7 +79,9 @@
         <div class="avatar-wrap">
           <img :src="selfRank.reAvatar" class="avatar" alt="" />
         </div>
-        <div class="user-name">{{ selfRank.reUsername || "Username" }}</div>
+        <div class="user-name">
+          <span>{{ selfRank.reUsername || "Username" }}</span>
+        </div>
       </div>
     </div>
   </div>
@@ -76,6 +101,8 @@ const store = useMainStore();
 
 const rankList = ref([]);
 const selfRank = ref({});
+// 首屏加载状态（用于骨架屏）
+const loading = ref(true);
 // 入口徽章上显示的爱心数（取当前用户最高排名 CP 的爱心值）
 const rewardLoveNum = ref(0);
 
@@ -103,6 +130,8 @@ const fetchRank = async () => {
     }
   } catch (e) {
     console.error("weekRank error", e);
+  } finally {
+    loading.value = false;
   }
 };
 
@@ -146,13 +175,28 @@ onMounted(fetchRank);
     width: 360px;
     height: 413px;
     margin: 0 auto;
-    border: 4px solid;
-    border-image-source: linear-gradient(36.61deg, #cb6777 4.75%, #ffbed8 95.25%);
+    // border: 4px solid;
+    // border-image-source: linear-gradient(36.61deg, #cb6777 4.75%, #ffbed8 95.25%);
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
     box-sizing: border-box;
+  }
+
+  // 骨架屏微光动画
+  @keyframes sk-shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  // 无 cpSelf：self 行不渲染，把它占的高度让给榜单列表
+  &.no-self {
+    padding-bottom: 0;
+    .rank-scroll {
+      height: 526px; // 413（列表）+ 113（self）
+    }
   }
 
   // TOP1-4 行
@@ -165,6 +209,70 @@ onMounted(fetchRank);
     justify-content: flex-start;
     align-items: center;
     gap: 15px;
+
+    // 骨架屏行（结构与 rank-item 对齐：标签 + 两侧头像名字 + 中间爱心块）
+    .sk-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 365px;
+      height: 93px;
+      padding: 0 12px;
+      box-sizing: border-box;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+
+      // 微光扫过
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transform: translateX(-100%);
+        animation: sk-shimmer 1.4s infinite;
+      }
+
+      .sk-tag {
+        position: absolute;
+        top: -10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 46px;
+        height: 22px;
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.16);
+      }
+
+      .sk-user {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+
+        .sk-avatar {
+          width: 60px;
+          height: 60px;
+          border-radius: 50%;
+          background: rgba(255, 255, 255, 0.16);
+        }
+        .sk-line {
+          width: 56px;
+          height: 10px;
+          border-radius: 5px;
+          background: rgba(255, 255, 255, 0.16);
+        }
+      }
+
+      .sk-love {
+        width: 139px;
+        height: 36px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.16);
+      }
+    }
 
     .rank-item {
       position: relative;
@@ -237,21 +345,22 @@ onMounted(fetchRank);
           transform: translateX(-50%);
           font-family: Inter, sans-serif;
           font-size: 14px;
-          display: flex;
-          justify-content: center;
-          align-items: center;
+          line-height: 20px;
           text-align: center;
           font-weight: bold;
-          color: #fff;
+          // 省略号由外层绘制，取渐变主色，避免与内层渐变文字不同色
+          color: #ffd663;
           // box-shadow: 0px 4px 4px 0px #0000008c;
-          width: 100%;
+          width: 120px;
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
-          background: linear-gradient(89.97deg, #ffd663 2.43%, #fffba2 50.3%, #ffc01e 98.17%);
-          -webkit-background-clip: text;
-          background-clip: text;
-          -webkit-text-fill-color: transparent;
+          > span {
+            background: linear-gradient(89.97deg, #ffd663 2.43%, #fffba2 50.3%, #ffc01e 98.17%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+          }
         }
       }
 
@@ -270,18 +379,20 @@ onMounted(fetchRank);
         left: 114px;
         right: 114px;
         display: flex;
+        justify-content: flex-start;
         align-items: center;
-        justify-content: center;
-        gap: 8px;
         width: 139px;
         height: 36px;
         background: url("@/assets/activity/newCp/weekNumberBg.png") center center no-repeat;
         background-size: 100% 100%;
+        direction: ltr;
         .heart-icon {
           width: 25px;
           height: 23px;
           background: url("@/assets/activity/newCp/loveIcon1.png") center center no-repeat;
           background-size: 100% 100%;
+          margin-inline-start: 20px;
+          margin-inline-end: 8px;
         }
         .love-num {
           font-family: Inter, sans-serif;
@@ -380,21 +491,22 @@ onMounted(fetchRank);
         transform: translateX(-50%);
         font-family: Inter, sans-serif;
         font-size: 14px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
+        line-height: 20px;
         text-align: center;
         font-weight: bold;
-        color: #fff;
+        // 省略号由外层绘制，取渐变主色，避免与内层渐变文字不同色
+        color: #ffd663;
         // box-shadow: 0px 4px 4px 0px #0000008c;
-        width: 100%;
+        width: 120px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        background: linear-gradient(89.97deg, #ffd663 2.43%, #fffba2 50.3%, #ffc01e 98.17%);
-        -webkit-background-clip: text;
-        background-clip: text;
-        -webkit-text-fill-color: transparent;
+        > span {
+          background: linear-gradient(89.97deg, #ffd663 2.43%, #fffba2 50.3%, #ffc01e 98.17%);
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
       }
     }
 
@@ -420,6 +532,7 @@ onMounted(fetchRank);
       height: 38px;
       background: url("@/assets/activity/newCp/weekNumberBg.png") center center no-repeat;
       background-size: 100% 100%;
+      direction: ltr;
       .heart-icon {
         width: 25px;
         height: 23px;
@@ -436,6 +549,42 @@ onMounted(fetchRank);
         background-clip: text;
         -webkit-text-fill-color: transparent;
         transform: translateY(-2px);
+      }
+    }
+  }
+
+  // ===== 阿拉伯语（RTL）适配：左右元素镜像互换 =====
+  &.is-ar {
+    .reward-icon {
+      left: auto;
+      right: 5px;
+    }
+    .honour-icon {
+      right: auto;
+      left: 6px;
+    }
+    .rank-list .rank-item {
+      .user-left {
+        left: auto;
+        right: 66px;
+      }
+      .user-right {
+        right: auto;
+        left: 61px;
+      }
+    }
+    .rank-mine {
+      .rank-tag {
+        left: auto;
+        right: 6px;
+      }
+      .user-left {
+        left: auto;
+        right: 61px;
+      }
+      .user-right {
+        right: auto;
+        left: 61px;
       }
     }
   }
