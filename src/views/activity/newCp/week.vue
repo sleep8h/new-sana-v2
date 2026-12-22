@@ -24,7 +24,7 @@
           <!-- 中间深玫红爱心数字块 -->
           <div class="love-block">
             <span class="heart-icon"></span>
-            <span class="love-num">{{ item.loveNum || 0 }}</span>
+            <span class="love-num">{{ formatNum(item.loveNum) }}</span>
           </div>
           <!-- 右头像 + 用户名 -->
           <div class="user user-right">
@@ -50,7 +50,7 @@
       </div>
       <div class="love-block">
         <span class="heart-icon"></span>
-        <span class="love-num">{{ selfRank.loveNum || 0 }}</span>
+        <span class="love-num">{{ formatNum(selfRank.loveNum) }}</span>
       </div>
       <div class="user user-right">
         <div class="avatar-wrap">
@@ -67,6 +67,7 @@ import { ref, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
 import * as api from "./api.js";
+import { formatNum } from "./utils.js";
 
 const emit = defineEmits(["open-honor", "open-week-reward"]);
 
@@ -111,7 +112,7 @@ onMounted(fetchRank);
 <style lang="scss" scoped>
 .week {
   width: 100%;
-  height: 898px;
+  height: 583.5px;
   box-sizing: border-box;
   background: url("@/assets/activity/newCp/bg2.png") no-repeat top center;
   background-size: 100% 100%;
@@ -143,7 +144,7 @@ onMounted(fetchRank);
   // 可滚动榜单区域（flex 子项必须 min-height:0，否则会被内容撑高而无法滚动）
   .rank-scroll {
     width: 360px;
-    height: 728px;
+    height: 413px;
     margin: 0 auto;
     border: 4px solid;
     border-image-source: linear-gradient(36.61deg, #cb6777 4.75%, #ffbed8 95.25%);

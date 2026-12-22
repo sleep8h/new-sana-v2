@@ -72,12 +72,12 @@ export const rank = (store, type, opts = {}) =>
   );
 
 /**
- * 4.7 查询奖励配置（GET）
- * @param {number} groupType 1 爱心值礼包，2 情侣签到奖励
+ * 4.7 查询奖励配置（GET，V2 接口 /rankRewardsV2）
+ * @param {number} groupType 1 爱心值礼包，2 情侣签到奖励，3 周榜奖励，4 月榜奖励
  * @returns {Promise} WebServiceMessage<Map<Integer, List<RankReward>>>
  */
-export const rankRewards = (store, groupType) =>
-  get("/h5doings/activity/cp2026/rankRewards", withAuth(store, { groupType }));
+export const rankRewardsV2 = (store, groupType) =>
+  get("/h5doings/activity/cp2026/rankRewardsV2", withAuth(store, { groupType }));
 
 /**
  * 4.8 兼容列表接口（POST，等价于 /page 不传 cpUid）

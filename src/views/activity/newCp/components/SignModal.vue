@@ -88,12 +88,12 @@ const selectedUid = ref(props.pageData.selectedCp?.uid);
 // 我的 CP 列表
 const cpList = computed(() => props.pageData.cpList || []);
 
-// 签到奖励配置：rankRewards(groupType=2) 返回 Map<签到次数, PrizeVO[]>
+// 签到奖励配置：rankRewardsV2(groupType=2) 返回 Map<签到次数, PrizeVO[]>
 const rewardMap = ref({});
 
 const fetchRewards = async () => {
   try {
-    const res = await api.rankRewards(store, 2);
+    const res = await api.rankRewardsV2(store, 2);
     if (res?.code === 200) {
       rewardMap.value = res.data || {};
     } else {

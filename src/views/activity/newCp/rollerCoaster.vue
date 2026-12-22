@@ -23,7 +23,7 @@
               <img :src="item.reAvatar" alt="" />
             </div>
             <span class="chevrons"></span>
-            <div class="badge-love">{{ formatK(item.loveNum) }}</div>
+            <div class="badge-love">{{ formatNum(item.loveNum) }}</div>
           </div>
         </div>
       </div>
@@ -38,7 +38,7 @@
         </div>
         <div class="train-love">
           <span class="heart"></span>
-          <span class="num">{{ formatK(selfCp.loveValue) }}</span>
+          <span class="num">{{ formatNum(selfCp.loveValue) }}</span>
         </div>
       </div>
       <div class="switch-btn" @click="onChoose">{{ t("cp.switchCp") }}</div>
@@ -56,14 +56,14 @@
         @click="selectedLv = pack.lv"
       >
         <span class="ms-gift" :class="{ 'is-open': pack.received }"></span>
-        <span class="ms-num">{{ formatK(pack.lv) }}</span>
+        <span class="ms-num">{{ formatNum(pack.lv) }}</span>
         <span class="ms-received" v-if="pack.received">{{ t("cp.receivedLabel") }}</span>
       </div>
     </div>
 
     <!-- 奖励面板：当前选中档位的奖励内容 -->
     <div class="reward-panel" v-if="selectedPack">
-      <div class="panel-title">{{ formatK(selectedPack.lv) }} {{ t("cp.reward") }}</div>
+      <div class="panel-title">{{ formatNum(selectedPack.lv) }} {{ t("cp.reward") }}</div>
       <div class="received-ribbon" v-if="selectedPack.received">{{ t("cp.claimed") }}</div>
 
       <div class="reward-grid">
@@ -71,7 +71,7 @@
           <div class="cell-img">
             <img :src="r.rewardUrl || r.url" alt="" />
           </div>
-          <div class="cell-label">{{ formatK(selectedPack.lv) }} {{ t("cp.reward") }}</div>
+          <div class="cell-label">{{ formatNum(selectedPack.lv) }} {{ t("cp.reward") }}</div>
         </div>
       </div>
 
@@ -93,6 +93,7 @@ import { useMainStore } from "@/pinia/index.js";
 import { showToast } from "vant";
 import "vant/es/toast/style";
 import * as api from "./api.js";
+import { formatNum } from "./utils.js";
 
 const { t } = useI18n();
 const store = useMainStore();
@@ -139,12 +140,12 @@ const selectedPack = computed(
   () => giftPacks.value.find((p) => p.lv === selectedLv.value) || giftPacks.value[0] || null,
 );
 
-// 爱心值礼包奖励配置：rankRewards(groupType=1) 返回 Map<档位lv, PrizeVO[]>
+// 爱心值礼包奖励配置：rankRewardsV2(groupType=1) 返回 Map<档位lv, PrizeVO[]>
 const rewardMap = ref({});
 
 const fetchRewards = async () => {
   try {
-    const res = await api.rankRewards(store, 1);
+    const res = await api.rankRewardsV2(store, 1);
     if (res?.code === 200) {
       rewardMap.value = res.data || {};
     } else {
@@ -157,20 +158,12 @@ const fetchRewards = async () => {
 
 onMounted(fetchRewards);
 
-// 奖励面板内容：优先取 rankRewards 配置，未配置时兜底用 /page 的 giftPacks.rewards
+// 奖励面板内容：优先取 rankRewardsV2 配置，未配置时兜底用 /page 的 giftPacks.rewards
 const selectedRewards = computed(() => {
   const pack = selectedPack.value;
   if (!pack) return [];
   return rewardMap.value[String(pack.lv)] || pack.rewards || [];
 });
-
-// 数值缩写：150000 → 150k，1000000 → 1M
-const formatK = (num) => {
-  const n = Number(num) || 0;
-  if (n >= 1e6) return `${+(n / 1e6).toFixed(1)}M`;
-  if (n >= 1e3) return `${Math.round(n / 1e3)}k`;
-  return `${n}`;
-};
 
 // 按钮文案：已领取 / 可领取 / 未达成
 const claimText = computed(() => {
@@ -237,10 +230,10 @@ const onClaim = async () => {
 .roller {
   position: relative;
   width: 100%;
-  min-height: 900px;
+  min-height: 898px;
   padding: 8px 15px 24px;
   box-sizing: border-box;
-  background: url("@/assets/activity/newCp/bg1.png") no-repeat top center;
+  background: url("@/assets/activity/newCp/bg1.png") no-repeat top center; 
   background-size: 100% 100%;
 
   // ===== 顶部公告 =====

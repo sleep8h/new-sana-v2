@@ -31,19 +31,19 @@
               <div class="top-no">TOP1</div>
               <img :src="period.top1.avatar" class="avatar" alt="" />
               <img :src="period.top1.reAvatar" class="avatar avatar-r" alt="" />
-              <div class="love">{{ period.top1.loveNum || 0 }}</div>
+              <div class="love">{{ formatNum(period.top1.loveNum) }}</div>
             </div>
             <div class="top-card top-card-2" v-if="period.top2">
               <div class="top-no">TOP2</div>
               <img :src="period.top2.avatar" class="avatar" alt="" />
               <img :src="period.top2.reAvatar" class="avatar avatar-r" alt="" />
-              <div class="love">{{ period.top2.loveNum || 0 }}</div>
+              <div class="love">{{ formatNum(period.top2.loveNum) }}</div>
             </div>
             <div class="top-card top-card-3" v-if="period.top3">
               <div class="top-no">TOP3</div>
               <img :src="period.top3.avatar" class="avatar" alt="" />
               <img :src="period.top3.reAvatar" class="avatar avatar-r" alt="" />
-              <div class="love">{{ period.top3.loveNum || 0 }}</div>
+              <div class="love">{{ formatNum(period.top3.loveNum) }}</div>
             </div>
           </div>
         </div>
@@ -57,6 +57,7 @@ import { ref, watch, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
 import * as api from "../api.js";
+import { formatNum } from "../utils.js";
 
 const props = defineProps({
   type: { type: String, default: "week" }, // week | month

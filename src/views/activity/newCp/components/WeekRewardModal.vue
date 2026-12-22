@@ -1,4 +1,4 @@
-<!-- 周榜奖励弹窗（爱心值礼包配置，groupType=1） -->
+<!-- 周榜奖励弹窗（周榜奖励配置，groupType=3） -->
 <template>
   <div class="modal-mask" @click.self="$emit('close')">
     <div class="reward-modal">
@@ -7,7 +7,7 @@
         <div class="close-btn" @click="$emit('close')">✕</div>
       </div>
 
-      <!-- 按礼包档位 lv 分组展示（rankRewards 返回 Map<lv, PrizeVO[]>） -->
+      <!-- 按榜单名次分组展示（rankRewardsV2 返回 Map<名次, PrizeVO[]>） -->
       <div class="reward-group" v-for="(group, index) in groups" :key="index">
         <div class="group-no">{{ group.label }}</div>
         <div class="reward-grid">
@@ -33,7 +33,7 @@ defineEmits(["close"]);
 const { t } = useI18n();
 const store = useMainStore();
 
-// rankRewards 返回 Map<Integer, List<PrizeVO>>，key 即礼包档位阈值 lv
+// rankRewardsV2 返回 Map<Integer, List<PrizeVO>>，key 即榜单名次
 const rewardMap = ref({});
 
 // 转成按 key 升序的分组数组，供模板 v-for
@@ -41,16 +41,16 @@ const groups = computed(() =>
   Object.entries(rewardMap.value || {})
     .map(([lv, rewards]) => ({
       lv,
-      label: lv,
+      label: `TOP${lv}`,
       rewards: rewards || [],
     }))
     .sort((a, b) => Number(a.lv) - Number(b.lv)),
 );
 
-// GET /rankRewards?groupType=1 爱心值礼包
+// GET /rankRewardsV2?groupType=3 周榜奖励
 const fetchData = async () => {
   try {
-    const res = await api.rankRewards(store, 1);
+    const res = await api.rankRewardsV2(store, 3);
     if (res?.code === 200) {
       rewardMap.value = res.data || {};
     } else {
