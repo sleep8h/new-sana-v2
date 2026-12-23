@@ -3,37 +3,84 @@
   <div class="modal-mask" @click.self="$emit('close')">
     <!-- 无独立关闭按钮：点击弹窗任意位置关闭 -->
     <div class="reward-modal" @click="$emit('close')">
-      <!-- 标题：活动名 -->
-      <div class="modal-title">{{ t("cp.rollerCoaster") }}</div>
+      <!-- 标题：周榜奖励 -->
+      <div class="modal-title">{{ t("cp.weekReward") }}</div>
       <div class="modal-body">
-        <!-- 按名次分组展示（rankRewardsV2 返回 Map<名次, PrizeVO[]>） -->
-        <div class="reward-group" v-for="group in groups" :key="group.lv">
+        <!-- 骨架屏：接口未返回时占位 -->
+        <div class="skeleton" v-if="loading">
+          <div class="sk-title"></div>
+          <div class="sk-row">
+            <div class="sk-item sk-w1"></div>
+            <div class="sk-item sk-w2"></div>
+          </div>
+          <div class="sk-row">
+            <div class="sk-item sk-w3"></div>
+            <div class="sk-item sk-w3"></div>
+            <div class="sk-item sk-w3"></div>
+          </div>
+          <div class="sk-title"></div>
+          <div class="sk-row">
+            <div class="sk-item sk-w1"></div>
+            <div class="sk-item sk-w2"></div>
+          </div>
+          <div class="sk-row">
+            <div class="sk-item sk-w3"></div>
+            <div class="sk-item sk-w3"></div>
+            <div class="sk-item sk-w3"></div>
+          </div>
+        </div>
+
+        <template v-else>
+          <!-- 按名次分组展示（rankRewardsV2 返回 Map<名次, PrizeVO[]>） -->
+          <div class="reward-group" v-for="group in groups" :key="group.lv">
           <img class="group-title-img" :src="group.img" :alt="group.label" />
 
           <!-- 第一排：前两个奖励（左窄右宽） -->
           <div class="reward-row row-top" v-if="group.top.length">
-            <div class="reward-item" v-for="(item, i) in group.top" :key="'t' + i">
+            <div
+              class="reward-item"
+              v-for="(item, i) in group.top"
+              :key="'t' + i"
+            >
               <div class="reward-thumb">
                 <img :src="item.rewardUrl || item.url" alt="" />
               </div>
-              <div class="reward-name">{{ item.prizeName }}</div>
+              <sanaAutoText class="reward-name">
+                <span>
+                  {{
+                    `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}`
+                  }}</span
+                >
+              </sanaAutoText>
             </div>
           </div>
 
           <!-- 第二排：剩余奖励三等分 -->
           <div class="reward-row row-rest" v-if="group.rest.length">
-            <div class="reward-item" v-for="(item, i) in group.rest" :key="'r' + i">
+            <div
+              class="reward-item"
+              v-for="(item, i) in group.rest"
+              :key="'r' + i"
+            >
               <div class="reward-thumb">
                 <img :src="item.rewardUrl || item.url" alt="" />
               </div>
-              <div class="reward-name">{{ item.prizeName }}</div>
+              <sanaAutoText class="reward-name">
+                <span>
+                  {{
+                    `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}`
+                  }}</span
+                >
+              </sanaAutoText>
             </div>
           </div>
         </div>
 
-        <div class="empty" v-if="groups.length === 0">{{ t("cp.noReward") }}</div>
+        <div class="empty" v-if="groups.length === 0">
+          {{ t("cp.noReward") }}
+        </div>
+        </template>
       </div>
-
     </div>
   </div>
 </template>
@@ -59,11 +106,15 @@ const store = useMainStore();
 
 // rankRewardsV2 返回 Map<Integer, List<PrizeVO>>，key 即榜单名次
 const rewardMap = ref({});
+// 加载中：展示骨架屏
+const loading = ref(true);
 
 // 转成按名次升序的分组数组：TOP1-3 各一组，4 名及以后奖励相同，合并为一组（TOP4-10）
 // 每组前两个奖励放第一排，其余放第二排
 const groups = computed(() => {
-  const entries = Object.entries(rewardMap.value || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+  const entries = Object.entries(rewardMap.value || {}).sort(
+    (a, b) => Number(a[0]) - Number(b[0]),
+  );
   // 兼容后端 key 从 0 开始的情况：key=0 即第一名，标签展示为 TOP1
   const offset = entries.length && Number(entries[0][0]) === 0 ? 1 : 0;
   const list = entries.map(([lv, rewards]) => ({
@@ -87,12 +138,16 @@ const groups = computed(() => {
     const first = merged[0];
     const last = merged[merged.length - 1];
     const sample = merged.find((g) => g.rewards.length) || first;
+    const rewards = sample.rewards || [];
+    // 4-10 名奖励只有 2~3 个时，统一用 row-rest（等分）样式，不用 row-top 的左窄右宽
+    const restOnly = rewards.length <= 3;
     result.push({
       lv: `${first.lv}-${last.lv}`,
-      label: merged.length === 1 ? `TOP${first.lv}` : `TOP${first.lv}-${last.lv}`,
+      label:
+        merged.length === 1 ? `TOP${first.lv}` : `TOP${first.lv}-${last.lv}`,
       img: top4Img,
-      top: sample.rewards.slice(0, 2),
-      rest: sample.rewards.slice(2),
+      top: restOnly ? [] : rewards.slice(0, 2),
+      rest: restOnly ? rewards : rewards.slice(2),
     });
   }
   return result;
@@ -109,6 +164,8 @@ const fetchData = async () => {
     }
   } catch (e) {
     console.error("weekRewards error", e);
+  } finally {
+    loading.value = false;
   }
 };
 
@@ -133,7 +190,8 @@ onMounted(fetchData);
     width: 361px;
     height: 645px;
     // 弹窗外框：底部玫瑰、顶部蝴蝶结花边
-    background: url("@/assets/activity/newCp/weeklyRewardBg.png") center center no-repeat;
+    background: url("@/assets/activity/newCp/weeklyRewardBg.png") center center
+      no-repeat;
     background-size: 100% 100%;
 
     .modal-title {
@@ -166,51 +224,57 @@ onMounted(fetchData);
       // 名次标题切图（top1~top4.png）
       .group-title-img {
         display: block;
-        height: 26px;
+        height: 24px;
         width: auto;
-        max-width: 100%;
-        margin: 2px auto 8px;
+        margin: 0 auto 5px;
         object-fit: contain;
       }
 
       .reward-row {
         display: flex;
         gap: 8px;
-        margin-bottom: 8px;
+        margin-bottom: 6px;
 
         .reward-item {
-          flex: 1;
-          min-width: 0;
+          width: 106px;
+          height: 124px;
           display: flex;
           flex-direction: column;
           align-items: center;
-          padding: 6px 4px;
           box-sizing: border-box;
-          border-radius: 8px;
-          border: 1px solid #ffe6ef;
-          background: linear-gradient(180deg, #ffdce8 0%, #ffb9d1 100%);
 
           .reward-thumb {
             display: flex;
             align-items: center;
             justify-content: center;
+            border-radius: 12px;
+            // 渐变描边：border-color 不支持渐变，改用透明边框 + 双层背景
+            // 内层 padding-box 铺玫瑰渐变底色，外层 border-box 铺金白渐变作为描边
+            border: 3px solid transparent;
+            background:
+              linear-gradient(180deg, #dc4080 0%, #ffcbdf 100%) padding-box,
+              linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
+                border-box;
             width: 100%;
-            height: 56px;
-
+            height: 103px;
+            box-sizing: border-box;
+            padding: 5px;
             img {
-              width: 100%;
-              height: 100%;
+              max-width: 100%;
+              max-height: 100%;
+              width: auto;
+              height: auto;
               object-fit: contain;
             }
           }
 
           .reward-name {
             max-width: 100%;
-            margin-top: 4px;
+            margin-top: 6px;
             font-family: Inter, sans-serif;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: bold;
-            color: #d99a2b;
+            color: #93003b;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -218,15 +282,83 @@ onMounted(fetchData);
         }
 
         // 第一排按设计稿左窄右宽
-        &.row-top .reward-item:first-child {
-          flex: 0.78;
+        &.row-top .reward-item:last-child {
+          width: 175px;
+          .reward-thumb {
+            padding: 7px;
+          }
+        }
+      }
+      .row-top {
+        gap: 8px;
+      }
+      .row-rest {
+        gap: 7px;
+        // 2~3 个奖励时整体居中，避免只有 2 个时靠左留白
+        justify-content: center;
+        .reward-item{
+          width: 91px;
+          height: 111px;
+          .reward-thumb{
+            height: 90px;
+            padding: 7px 9px;
+          }
         }
       }
     }
 
+    // 骨架屏：模拟"名次标题 + 一排2个 + 一排3个"的占位布局
+    .skeleton {
+      .sk-title,
+      .sk-item {
+        background: linear-gradient(90deg, #f6dfe9 25%, #fdf1f6 37%, #f6dfe9 63%);
+        background-size: 400% 100%;
+        animation: skShimmer 1.4s ease infinite;
+        border-radius: 10px;
+      }
+      .sk-title {
+        width: 76px;
+        height: 22px;
+        margin: 2px auto 8px;
+      }
+      .sk-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+        justify-content: center;
+      }
+      .sk-item {
+        height: 103px;
+        &.sk-w1 {
+          width: 106px;
+        }
+        &.sk-w2 {
+          width: 175px;
+        }
+        &.sk-w3 {
+          width: 91px;
+          height: 90px;
+        }
+      }
+    }
+
+    @keyframes skShimmer {
+      0% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0 50%;
+      }
+    }
+
+    // 空态：铺满内容区并上下左右居中
     .empty {
-      padding: 30px 0;
-      text-align: center;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
       font-size: 13px;
       color: #b2688d;
     }

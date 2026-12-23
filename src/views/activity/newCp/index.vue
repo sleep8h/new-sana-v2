@@ -91,6 +91,8 @@
     <ChooseCpModal
       v-if="showChoose"
       :cpList="pageData.cpList || []"
+      :selfInfo="selfInfo"
+      :loading="!Array.isArray(pageData.cpList)"
       @close="showChoose = false"
       @selected="onCpSelected"
     />
@@ -137,6 +139,8 @@ const ellipsePoints = [
 ];
 // 摩天轮卡片数据（周榜前 5，字段 avatar/reAvatar/loveNum）
 const cpList = ref([]);
+// 当前用户自己的信息（取 /rank 的 cpSelf：nick/avatar）
+const selfInfo = ref({});
 // 整页数据（selectedCp / cpList / signInfo / giftPacks），透传给子组件避免重复请求
 const pageData = ref({});
 const showChoose = ref(false);
@@ -228,6 +232,8 @@ const fetchWeekTop5 = async () => {
   try {
     const res = await api.rank(store, 1, { size: 5 });
     if (res?.code === 200) {
+      // cpSelf：当前用户自己的 nick/avatar（cpList 接口不返回，取榜单接口的）
+      selfInfo.value = res.data?.cpSelf || {};
       cpList.value = (res.data?.cpList || []).slice(0, 5).map((item) => ({
         ...item,
         loveNum: item.integral ?? 0,
