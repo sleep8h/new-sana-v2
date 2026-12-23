@@ -82,7 +82,8 @@
                   </div>
                 </div>
                 <div class="love">
-                  <i class="love-icon"></i>{{ formatNum(period.top2.loveNum) }}
+                  <i class="love-icon"></i>
+                  <span>{{ formatNum(period.top2.loveNum) }}</span>
                 </div>
               </div>
 
@@ -100,7 +101,8 @@
                   </div>
                 </div>
                 <div class="love">
-                  <i class="love-icon"></i>{{ formatNum(period.top3.loveNum) }}
+                  <i class="love-icon"></i>
+                  <span>{{ formatNum(period.top3.loveNum) }}</span>
                 </div>
               </div>
             </div>

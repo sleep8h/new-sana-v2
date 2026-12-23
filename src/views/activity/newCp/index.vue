@@ -529,7 +529,8 @@ onUnmounted(() => {
       width: 100%;
       height: 73px;
       position: absolute;
-      top: 692px;
+      // top: 692px;
+      top: 682px;
       left: 0;
       right: 0;
       display: flex;
@@ -579,7 +580,7 @@ onUnmounted(() => {
   }
   .content {
     position: relative;
-    z-index: 1;
+    z-index: 3;
   }
 }
 </style>

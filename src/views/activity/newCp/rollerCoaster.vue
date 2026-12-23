@@ -1,29 +1,42 @@
 <!-- 心动过山车 tab（按设计稿重构） -->
 <template>
   <div class="roller">
-    <!-- 顶部公告：送金币礼物得爱心值 -->
-    <div class="notice">
-      <span class="notice-gift"></span>
-      <span class="notice-text">{{ t("cp.rollerNotice") }}</span>
-    </div>
-
     <!-- 城堡过山车：横向长图，超出左右滑动，轨道上悬浮达成档位的 CP -->
     <div class="coaster-wrap">
+      <!-- 顶部公告：送金币礼物得爱心值 -->
+      <div class="notice">
+        <span class="notice-text">{{ t("cp.rollerNotice") }}</span>
+      </div>
+      <div class="butterfly1"></div>
+      <div class="butterfly2"></div>
+      <div class="butterfly3"></div>
       <div class="coaster-scroll">
         <div class="coaster-stage">
-          <img class="coaster-img" src="@/assets/activity/newCp/rollerCoaster.png" alt="" />
+          <img
+            class="coaster-img"
+            src="@/assets/activity/newCp/rollerCoaster.png"
+            alt=""
+          />
           <div
             class="cp-badge"
+            :class="'badge-' + (index + 1)"
             v-for="(item, index) in coasterBadges"
             :key="index"
-            :style="{ left: item.x, top: item.y }"
+            @click="onBadgeClick(item)"
           >
             <div class="badge-avatars">
-              <img :src="item.avatar" alt="" />
-              <img :src="item.reAvatar" alt="" />
+              <div class="avatar">
+                <img :src="item.avatar" alt="" />
+              </div>
+              <div class="re-avatar">
+                <img :src="item.reAvatar" alt="" />
+              </div>
             </div>
             <span class="chevrons"></span>
-            <div class="badge-love">{{ formatNum(item.loveNum) }}</div>
+            <div class="badge-love">
+              <i class="love-icon"></i>
+              <span>{{ formatNum(item.loveNum) }}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -57,21 +70,29 @@
       >
         <span class="ms-gift" :class="{ 'is-open': pack.received }"></span>
         <span class="ms-num">{{ formatNum(pack.lv) }}</span>
-        <span class="ms-received" v-if="pack.received">{{ t("cp.receivedLabel") }}</span>
+        <span class="ms-received" v-if="pack.received">{{
+          t("cp.receivedLabel")
+        }}</span>
       </div>
     </div>
 
     <!-- 奖励面板：当前选中档位的奖励内容 -->
     <div class="reward-panel" v-if="selectedPack">
-      <div class="panel-title">{{ formatNum(selectedPack.lv) }} {{ t("cp.reward") }}</div>
-      <div class="received-ribbon" v-if="selectedPack.received">{{ t("cp.claimed") }}</div>
+      <div class="panel-title">
+        {{ formatNum(selectedPack.lv) }} {{ t("cp.reward") }}
+      </div>
+      <div class="received-ribbon" v-if="selectedPack.received">
+        {{ t("cp.claimed") }}
+      </div>
 
       <div class="reward-grid">
         <div class="reward-cell" v-for="(r, i) in selectedRewards" :key="i">
           <div class="cell-img">
             <img :src="r.rewardUrl || r.url" alt="" />
           </div>
-          <div class="cell-label">{{ formatNum(selectedPack.lv) }} {{ t("cp.reward") }}</div>
+          <div class="cell-label">
+            {{ formatNum(selectedPack.lv) }} {{ t("cp.reward") }}
+          </div>
         </div>
       </div>
 
@@ -83,6 +104,14 @@
         {{ claimText }}
       </div>
     </div>
+
+    <!-- 档位达成 CP 列表弹窗 -->
+    <CoasterBadgeModal
+      v-if="showBadge"
+      :lv="activeBadge?.lv"
+      :list="activeBadge?.list || []"
+      @close="showBadge = false"
+    />
   </div>
 </template>
 
@@ -94,6 +123,7 @@ import { showToast } from "vant";
 import "vant/es/toast/style";
 import * as api from "./api.js";
 import { formatNum } from "./utils.js";
+import CoasterBadgeModal from "./components/CoasterBadgeModal.vue";
 
 const { t } = useI18n();
 const store = useMainStore();
@@ -115,29 +145,46 @@ const giftPacks = ref([]);
 // 当前选中的档位 lv
 const selectedLv = ref(null);
 
-// 城堡过山车轨道上 CP 卡片的坐标（相对长图的百分比，坐标点为卡片中心）
-const BADGE_POS = [
-  { x: "13%", y: "34%" },
-  { x: "29%", y: "62%" },
-  { x: "41%", y: "13%" },
-  { x: "43%", y: "53%" },
-  { x: "63%", y: "32%" },
-  { x: "74%", y: "14%" },
-  { x: "87%", y: "45%" },
+// 城堡过山车轨道上 CP 卡片的位置由样式类 badge-1 ~ badge-7 固定（见 .cp-badge 样式）
+const BADGE_COUNT = 7;
+
+// 生成假头像（本地 SVG：渐变色块 + 首字母，避免外网图片加载失败）
+const mockAvatar = (from, to, letter) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="120" height="120" fill="url(#g)"/><text x="60" y="62" font-family="Arial" font-size="52" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="middle">${letter}</text></svg>`,
+  )}`;
+
+const MOCK_AVATAR_COLORS = [
+  ["#ff9ecd", "#ff4f9a"],
+  ["#b993ff", "#6a4ce0"],
+  ["#ffd36e", "#ff9a3d"],
+  ["#7fd8ff", "#2f8ee6"],
+  ["#8ff0c4", "#1fae7a"],
+  ["#ffb3a7", "#ef5b6b"],
+  ["#ffd1ec", "#c2188b"],
 ];
-// 档位达成 CP：接口字段待补，先用占位数据预览布局
+
+// 档位达成 CP：接口字段待补，先用 7 条本地占位数据预览布局
 const MOCK_COASTER_BADGES = [
   150000, 500000, 1000000, 2500000, 5000000, 10000000, 15000000,
 ].map((loveNum, i) => ({
-  avatar: `https://i.pravatar.cc/150?img=${i * 4 + 5}`,
-  reAvatar: `https://i.pravatar.cc/150?img=${i * 4 + 9}`,
+  avatar: mockAvatar(
+    ...MOCK_AVATAR_COLORS[i],
+    String.fromCharCode(65 + i),
+  ),
+  reAvatar: mockAvatar(
+    ...MOCK_AVATAR_COLORS[(i + 3) % MOCK_AVATAR_COLORS.length],
+    String.fromCharCode(97 + i),
+  ),
   loveNum,
 }));
-const coasterBadges = ref([]);
 
 // 当前选中档位
 const selectedPack = computed(
-  () => giftPacks.value.find((p) => p.lv === selectedLv.value) || giftPacks.value[0] || null,
+  () =>
+    giftPacks.value.find((p) => p.lv === selectedLv.value) ||
+    giftPacks.value[0] ||
+    null,
 );
 
 // 爱心值礼包奖励配置：rankRewardsV2(groupType=1) 返回 Map<档位lv, PrizeVO[]>
@@ -157,6 +204,58 @@ const fetchRewards = async () => {
 };
 
 onMounted(fetchRewards);
+
+// 本周各礼包档位最先达成的 CP（GET /giftFirst）
+// 返回按档位分组，每组最多 30 对 CP（按 finishTime 升序），这里统一归一成 { lv, list }
+const giftFirstGroups = ref([]);
+
+const fetchGiftFirst = async () => {
+  try {
+    const res = await api.giftFirst(store);
+    if (res?.code === 200) {
+      giftFirstGroups.value = (res.data || [])
+        .map((g) => ({
+          lv: g.lv ?? g.level ?? g.threshold ?? 0,
+          list: (g.list || g.cpList || g.items || g.records || []).slice(0, 30),
+        }))
+        .filter((g) => g.list.length)
+        .sort((a, b) => a.lv - b.lv);
+    } else {
+      console.error("giftFirst error:", res?.message);
+    }
+  } catch (e) {
+    console.error("giftFirst error", e);
+  }
+};
+
+onMounted(fetchGiftFirst);
+
+// 过山车卡片：每个档位取该组第一个达成的 CP，位置由 badge-1 ~ badge-7 固定
+const coasterBadges = computed(() => {
+  const list = giftFirstGroups.value
+    .map((g) => {
+      const first = g.list[0];
+      return {
+        lv: g.lv,
+        avatar: first.avatar,
+        reAvatar: first.reAvatar,
+        loveNum: first.integral ?? first.loveNum ?? g.lv,
+        list: g.list,
+      };
+    })
+    .slice(0, BADGE_COUNT);
+  // 接口暂无数据时回退到本地占位数据，保证布局可预览
+  return list.length ? list : MOCK_COASTER_BADGES;
+});
+
+// 点击卡片：打开该档位的达成 CP 列表弹窗
+const showBadge = ref(false);
+const activeBadge = ref(null);
+const onBadgeClick = (item) => {
+  if (!item.list?.length) return;
+  activeBadge.value = item;
+  showBadge.value = true;
+};
 
 // 奖励面板内容：优先取 rankRewardsV2 配置，未配置时兜底用 /page 的 giftPacks.rewards
 const selectedRewards = computed(() => {
@@ -181,17 +280,11 @@ const fillFromPageData = () => {
   // 默认选中：第一个可领取的档位，否则第一个档位
   if (!giftPacks.value.some((p) => p.lv === selectedLv.value)) {
     const firstClaimable = giftPacks.value.find((p) => p.canReceive);
-    selectedLv.value = firstClaimable ? firstClaimable.lv : giftPacks.value[0]?.lv ?? null;
+    selectedLv.value = firstClaimable
+      ? firstClaimable.lv
+      : (giftPacks.value[0]?.lv ?? null);
   }
-  // 城堡过山车：有数据用接口的 weekTop3，没有先用占位数据预览
-  const badges = data.weekTop3?.length ? data.weekTop3 : MOCK_COASTER_BADGES;
-  coasterBadges.value = badges.slice(0, BADGE_POS.length).map((item, i) => ({
-    avatar: item.avatar,
-    reAvatar: item.reAvatar,
-    loveNum: item.integral ?? item.loveNum ?? 0,
-    x: BADGE_POS[i]?.x || "0%",
-    y: BADGE_POS[i]?.y || "0%",
-  }));
+  // 过山车卡片数据统一来自 /giftFirst（见 coasterBadges computed）
 };
 
 watch(() => props.pageData, fillFromPageData, { immediate: true, deep: true });
@@ -230,64 +323,90 @@ const onClaim = async () => {
 .roller {
   position: relative;
   width: 100%;
-  min-height: 898px;
-  padding: 8px 15px 24px;
+  height: 898px;
+  padding: 15px 10px 15px;
   box-sizing: border-box;
-  background: url("@/assets/activity/newCp/bg1.png") no-repeat top center; 
+  background: url("@/assets/activity/newCp/bg1.png") no-repeat top center;
   background-size: 100% 100%;
-
-  // ===== 顶部公告 =====
-  .notice {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    width: 100%;
-    max-width: 345px;
-    height: 26px;
-    margin: 0 auto 8px;
-    padding: 0 10px;
-    box-sizing: border-box;
-    border-radius: 13px;
-    border: 1px solid rgba(255, 255, 255, 0.75);
-    background: linear-gradient(90deg, rgba(255, 158, 203, 0.9) 0%, rgba(255, 95, 174, 0.9) 100%);
-    box-shadow: 0 2px 6px rgba(160, 0, 80, 0.25);
-    .notice-gift {
-      width: 18px;
-      height: 20px;
-      background: url("@/assets/activity/newCp/giftUnLock.png") center center no-repeat;
-      background-size: 100% 100%;
-      flex-shrink: 0;
-    }
-    .notice-text {
-      font-family: Inter, sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      color: #fff;
-      text-shadow: 0 1px 2px rgba(150, 0, 70, 0.45);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
 
   // ===== 城堡过山车 =====
   .coaster-wrap {
     position: relative;
-    width: 100%;
-    max-width: 345px;
-    margin: 0 auto 6px;
+    width: 354px;
+    height: 289px;
+    margin: 0 auto;
     padding: 3px;
     box-sizing: border-box;
-    border-radius: 12px;
-    background: linear-gradient(180deg, #ffd3d3 0%, #ff5f8f 100%);
-    box-shadow: 0 4px 10px rgba(120, 0, 50, 0.3);
-    overflow: hidden;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #ffcece 0%, #ff6b6b 100%);
+    // 这里的横向滚动交给内层 .coaster-scroll，自身不能有 overflow，否则会裁掉越界的蝴蝶装饰
+
+    // ===== 顶部公告 =====
+    .notice {
+      position: absolute;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      top: -20px;
+      left: 0;
+      right: 0;
+      width: 301px;
+      height: 27px;
+      margin: 0 auto;
+      padding: 0 10px;
+      box-sizing: border-box;
+      background: url("@/assets/activity/newCp/coasterTip.png") center center
+        no-repeat;
+      background-size: 100% 100%;
+      .notice-text {
+        font-family: Inter, sans-serif;
+        font-size: 12px;
+        font-weight: bold;
+        color: #93003b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+    .butterfly1 {
+      position: absolute;
+      z-index: 9;
+      top: -35px;
+      left: -24px;
+      width: 71px;
+      height: 68px;
+      background: url("@/assets/activity/newCp/butterfly1.png") no-repeat top
+        center;
+      background-size: 100% 100%;
+    }
+    .butterfly2 {
+      position: absolute;
+      z-index: 9;
+      top: -15px;
+      right: -1px;
+      width: 32px;
+      height: 31px;
+      background: url("@/assets/activity/newCp/butterfly2.png") no-repeat top
+        center;
+      background-size: 100% 100%;
+    }
+    .butterfly3 {
+      position: absolute;
+      z-index: 9;
+      right: -22px;
+      bottom: -20px;
+      width: 45px;
+      height: 56px;
+      background: url("@/assets/activity/newCp/butterfly3.png") no-repeat top
+        center;
+      background-size: 100% 100%;
+    }
 
     // 横向滚动容器：长图超出时可左右滑动
     .coaster-scroll {
       width: 100%;
-      border-radius: 10px;
+      border-radius: 8px;
       overflow-x: auto;
       overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
@@ -302,12 +421,12 @@ const onClaim = async () => {
     .coaster-stage {
       position: relative;
       width: max-content;
-      height: 190px;
+      height: 283px;
 
       .coaster-img {
         display: block;
         width: auto;
-        height: 190px;
+        height: 283px;
         max-width: none;
       }
     }
@@ -315,23 +434,67 @@ const onClaim = async () => {
     .cp-badge {
       position: absolute;
       z-index: 2;
-      width: 86px;
-      height: 46px;
+      width: 64px;
+      height: 44px;
       transform: translate(-50%, -50%);
+
+      // 每个卡片的位置按类名固定（left/top 为卡片中心，相对长图的百分比）
+      &.badge-1 {
+        top: 145px;
+        left: 54px;
+      }
+      &.badge-2 {
+        top: 245px;
+        left: 180px;
+      }
+      &.badge-3 {
+        top: 62px;
+        left: 260px;
+      }
+      &.badge-4 {
+        left: 43%;
+        top: 53%;
+      }
+      &.badge-5 {
+        left: 63%;
+        top: 32%;
+      }
+      &.badge-6 {
+        left: 74%;
+        top: 14%;
+      }
+      &.badge-7 {
+        left: 87%;
+        top: 45%;
+      }
 
       .badge-avatars {
         display: flex;
-        img {
-          width: 34px;
-          height: 34px;
+        width: 64px;
+        height: 33px;
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        .avatar,
+        .re-avatar {
+          width: 33px;
+          height: 33px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
           border-radius: 50%;
-          border: 2px solid #ffd3e8;
-          object-fit: cover;
-          background: #6c5c78;
-          & + img {
-            margin-left: -10px;
-            z-index: 1;
+          background: url("@/assets/activity/newCp/rollerAvatar.png") no-repeat
+            top center;
+          background-size: 100% 100%;
+          img {
+            width: 29px;
+            height: 29px;
+            border-radius: 50%;
+            object-fit: cover;
           }
+        }
+        .re-avatar {
+          margin-inline-start: -8px;
         }
       }
 
@@ -339,29 +502,53 @@ const onClaim = async () => {
       .chevrons {
         position: absolute;
         left: 58px;
-        top: 6px;
+        top: 8px;
         width: 22px;
         height: 18px;
-        background: url("@/assets/activity/newCp/arrow.png") center center no-repeat;
+        background: url("@/assets/activity/newCp/arrow.png") center center
+          no-repeat;
         background-size: 100% 100%;
       }
 
       // 爱心值胶囊
       .badge-love {
         position: absolute;
-        left: 2px;
         top: 30px;
-        height: 16px;
-        line-height: 16px;
-        padding: 0 8px;
-        border-radius: 8px;
-        background: linear-gradient(180deg, #ffb6dd 0%, #ff4fa5 100%);
-        border: 1px solid rgba(255, 255, 255, 0.7);
-        color: #fff;
+        left: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        width: 54px;
+        height: 15px;
+        line-height: 15px;
+        color: #ee2ecb;
         font-family: Inter, sans-serif;
         font-size: 10px;
-        font-weight: 800;
-        white-space: nowrap;
+        font-weight: bold;
+        background: url("@/assets/activity/newCp/honorTopNumber.png") center
+          center no-repeat;
+        background-size: 100% 100%;
+        .love-icon {
+          width: 12px;
+          height: 11px;
+          background: url("@/assets/activity/newCp/honorLoveIcon.png") center
+            center no-repeat;
+          background-size: 100% 100%;
+        }
+        > span {
+          background: linear-gradient(
+            180deg,
+            #ff007b 0%,
+            #e3006d 27.94%,
+            #e3006d 27.94%,
+            #99004a 100%
+          );
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-fill-color: transparent;
+          transform: translateY(-1px);
+        }
       }
     }
   }
@@ -380,7 +567,8 @@ const onClaim = async () => {
       top: 0;
       width: 135px;
       height: 108px;
-      background: url("@/assets/activity/newCp/train.png") center center no-repeat;
+      background: url("@/assets/activity/newCp/train.png") center center
+        no-repeat;
       background-size: 100% 100%;
 
       // 当前 CP 头像（叠在火车左侧）
@@ -418,7 +606,8 @@ const onClaim = async () => {
         .heart {
           width: 12px;
           height: 11px;
-          background: url("@/assets/activity/newCp/loveIcon.png") center center no-repeat;
+          background: url("@/assets/activity/newCp/loveIcon.png") center center
+            no-repeat;
           background-size: 100% 100%;
         }
         .num {
@@ -440,7 +629,8 @@ const onClaim = async () => {
       height: 37px;
       line-height: 37px;
       text-align: center;
-      background: url("@/assets/activity/newCp/switch.png") center center no-repeat;
+      background: url("@/assets/activity/newCp/switch.png") center center
+        no-repeat;
       background-size: 100% 100%;
       color: #fff;
       font-family: Inter, sans-serif;
@@ -454,7 +644,8 @@ const onClaim = async () => {
     // 右侧小爱心点缀
     .deco-heart {
       position: absolute;
-      background: url("@/assets/activity/newCp/loveIcon.png") center center no-repeat;
+      background: url("@/assets/activity/newCp/loveIcon.png") center center
+        no-repeat;
       background-size: 100% 100%;
       &.deco-heart-1 {
         left: 262px;
@@ -512,7 +703,8 @@ const onClaim = async () => {
       .ms-gift {
         width: 30px;
         height: 34px;
-        background: url("@/assets/activity/newCp/giftLock.png") center center no-repeat;
+        background: url("@/assets/activity/newCp/giftLock.png") center center
+          no-repeat;
         background-size: 100% 100%;
         &.is-open {
           background-image: url("@/assets/activity/newCp/giftUnLock.png");
@@ -533,7 +725,8 @@ const onClaim = async () => {
         line-height: 14px;
         padding: 0 6px;
         border-radius: 7px;
-        background: url("@/assets/activity/newCp/receivedBtn.png") center center no-repeat;
+        background: url("@/assets/activity/newCp/receivedBtn.png") center center
+          no-repeat;
         background-size: 100% 100%;
         color: #d6006f;
         font-family: Inter, sans-serif;
@@ -557,7 +750,8 @@ const onClaim = async () => {
     margin: 0 auto;
     padding: 54px 26px 18px;
     box-sizing: border-box;
-    background: url("@/assets/activity/newCp/trainRewardBg.png") center center no-repeat;
+    background: url("@/assets/activity/newCp/trainRewardBg.png") center center
+      no-repeat;
     background-size: 100% 100%;
 
     .panel-title {
@@ -585,7 +779,8 @@ const onClaim = async () => {
       height: 24px;
       line-height: 24px;
       text-align: center;
-      background: url("@/assets/activity/newCp/receivedBtn.png") center center no-repeat;
+      background: url("@/assets/activity/newCp/receivedBtn.png") center center
+        no-repeat;
       background-size: 100% 100%;
       color: #c5006a;
       font-family: Inter, sans-serif;
@@ -608,7 +803,9 @@ const onClaim = async () => {
           aspect-ratio: 1 / 1;
           border-radius: 8px;
           background: linear-gradient(180deg, #ff6cae 0%, #ee0f78 100%);
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 4px rgba(150, 0, 60, 0.3);
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.45),
+            0 2px 4px rgba(150, 0, 60, 0.3);
           display: flex;
           justify-content: center;
           align-items: center;

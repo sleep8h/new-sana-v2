@@ -85,3 +85,11 @@ export const rankRewardsV2 = (store, groupType) =>
  */
 export const list = (store) =>
   postForm("/h5doings/activity/cp2026/list", withAuth(store));
+
+/**
+ * 4.9 本周各礼包档位最先达成的 CP（GET）
+ * 按礼包档位分组，每组 30 对 CP，按 finishTime 升序，index 从 1 开始
+ * @returns {Promise} WebServiceMessage<List<ActivityCp2026GiftFirstVO>>
+ */
+export const giftFirst = (store) =>
+  get("/h5doings/activity/cp2026/giftFirst", withAuth(store));
