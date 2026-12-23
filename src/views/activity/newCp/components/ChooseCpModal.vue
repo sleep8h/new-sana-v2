@@ -23,12 +23,7 @@
         </template>
 
         <template v-else>
-          <div
-            class="cp-item"
-            :class="{ 'cp-item-selected': item.selected }"
-            v-for="(item, index) in cpList"
-            :key="index"
-          >
+          <div class="cp-item" v-for="(item, index) in cpList" :key="index">
             <div class="avatars">
               <!-- 左：我（取 /rank 的 cpSelf 头像，缺失时用默认头像占位） -->
               <div class="avatar avatar-left">
@@ -47,7 +42,7 @@
             </div>
 
             <div class="choose-btn" @click="onChoose(item)">
-              <span>{{ item.selected ? t("cp.selected") : t("cp.choose") }}</span>
+              <span>{{ t("cp.choose") }}</span>
             </div>
           </div>
 
@@ -277,12 +272,6 @@ const onChoose = async (item) => {
           }
         }
 
-        // 已选中：按钮置灰不可重复点
-        &.cp-item-selected .choose-btn {
-          filter: grayscale(0.35);
-          opacity: 0.75;
-          cursor: default;
-        }
       }
 
       .cp-empty {

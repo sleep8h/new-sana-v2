@@ -14,7 +14,7 @@
     <!-- 头部 -->
     <div class="bg-top">
       <!-- 规则按钮 -->
-      <div class="rule-btn" @click="onRule">rule</div>
+      <div class="rule-btn" @click="onRule">{{ t("cp.rule") }}</div>
       <!-- 签到入口按钮（打开签到弹窗） -->
       <div class="sign-entry" @click="showSign = true"></div>
       <!-- 双倒计时（周/月） -->
@@ -79,6 +79,7 @@
       <RollerCoaster
         v-if="curTab === 1"
         :pageData="pageData"
+        :selfInfo="selfInfo"
         @open-choose="showChoose = true"
         @open-reward="showRollerReward = true"
         @refresh="fetchHeaderData"
@@ -100,6 +101,7 @@
     <WeekRewardModal v-if="showWeekReward" @close="showWeekReward = false" />
     <MonthRewardModal v-if="showMonthReward" @close="showMonthReward = false" />
     <SignModal v-if="showSign" :pageData="pageData" @close="showSign = false" @refresh="fetchHeaderData" />
+    <RuleModal v-if="showRule" @close="showRule = false" />
   </div>
 </template>
 
@@ -119,6 +121,7 @@ import HonorHall from "./components/HonorHall.vue";
 import WeekRewardModal from "./components/WeekRewardModal.vue";
 import MonthRewardModal from "./components/MonthRewardModal.vue";
 import SignModal from "./components/SignModal.vue";
+import RuleModal from "./components/RuleModal.vue";
 
 const store = useMainStore();
 const router = useRouter();
@@ -149,6 +152,7 @@ const showWeekReward = ref(false);
 const showMonthReward = ref(false);
 const showRollerReward = ref(false);
 const showSign = ref(false);
+const showRule = ref(false);
 
 // 倒计时格式化：接口返回毫秒，转成 "XD HH:MM:SS"
 const formatTime = (ms) => {
@@ -192,13 +196,13 @@ const tabChange = (item) => {
 };
 
 const onRule = () => {
-  // TODO: 打开规则弹窗（如果有）
+  showRule.value = true;
 };
 
-// 选择 CP 后（ChooseCpModal 触发）重新拉取整页数据
-const onCpSelected = () => {
+// 选择 CP 后携带所选 uid 重新拉取整页数据
+const onCpSelected = (item) => {
   showChoose.value = false;
-  fetchHeaderData();
+  fetchHeaderData(item.uid);
 };
 
 const back = () => {
@@ -209,10 +213,10 @@ const back = () => {
   }
 };
 
-// 拉取活动首页数据（POST /page，不传 cpUid，服务端返回上一次选择的 CP）
-const fetchHeaderData = async () => {
+// 拉取活动首页数据：初始加载不传 cpUid，切换 CP 后传入选中用户的 uid
+const fetchHeaderData = async (cpUid) => {
   try {
-    const res = await api.page(store);
+    const res = await api.page(store, cpUid == null ? {} : { cpUid });
     if (res?.code === 200) {
       const data = res.data || {};
       pageData.value = data;

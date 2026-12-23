@@ -401,7 +401,16 @@
     "claimed": "Resgatado",
     "locked": "Não alcançado",
     "claimSuccess": "Resgatado com sucesso",
-    "claimFail": "Falha ao resgatar"
+    "claimFail": "Falha ao resgatar",
+    "receive": "receber",
+    "received": "recebido",
+    "rule": "Regras",
+    "rule1": "1. Montanha-russa Romântica:\n(1) Para cada presente de CP de 1 moeda enviado ao seu parceiro, você ganha 1 Ponto de Amor.\n(2) Quando os Pontos de Amor atingirem os 7 níveis especificados, você poderá andar na montanha-russa e desbloquear pacotes de recompensas. As recompensas devem ser resgatadas manualmente e expiram todos os domingos às 24:00.",
+    "rule2": "2. Roda-gigante do Casal: Os 5 melhores casais do ranking semanal serão exibidos automaticamente na roda-gigante, com atualizações em tempo real.",
+    "rule3": "3. Check-in do Casal: Faça check-in diariamente para ganhar recompensas.",
+    "rule4": "4. Rankings de Casais:\n(1) Ranking Semanal: A intimidade dos casais é classificada com base nos presentes de CP trocados nesta semana. As recompensas são distribuídas toda segunda-feira às 00:00. O Salão da Honra exibe os 3 melhores casais das últimas 3 semanas.\n(2) Ranking Mensal: Os casais são classificados pelo aumento da intimidade obtido com os presentes de CP trocados durante o mês. As recompensas são distribuídas no primeiro dia de cada mês. O Salão da Honra exibe os 3 melhores casais dos últimos 3 meses.\n(3) Se o relacionamento for encerrado, os dados serão apagados.",
+    "rule5": "5. Se houver suspeita de que um usuário utilizou métodos não autorizados para manipular dados durante o evento, os organizadores reservam-se o direito de apagar os dados do evento e revogar sua elegibilidade.",
+    "rule6": "6. O direito de interpretação final deste evento pertence aos organizadores oficiais. Este evento não é afiliado à Apple Inc."
   },
   "ramadan": {
     "title": "Ramadan Mubarak",

@@ -401,7 +401,16 @@
     "claimed": "Claimed",
     "locked": "Not reached",
     "claimSuccess": "Claimed successfully",
-    "claimFail": "Claim failed"
+    "claimFail": "Claim failed",
+    "receive": "receive",
+    "received": "received",
+    "rule": "Rule",
+    "rule1": "1. Romantic Rides:\n(1) For each 1-coin CP gift sent to your partner, you earn 1 Love Point.\n(2) When the Love Points reach the specified 7 tiers, you can ride the roller coaster and unlock reward packages. Rewards must be claimed manually and will expire at 24:00 every Sunday.",
+    "rule2": "2. Couple's Ferris Wheel: The top 5 couples in the weekly ranking will be automatically displayed on the Ferris wheel, with real-time updates.",
+    "rule3": "3. Couple Sign-In: Daily sign-ins earn rewards.",
+    "rule4": "4. Couple Rankings:\n(1) Weekly Ranking: Couples' intimacy is ranked based on the CP gifts exchanged this week. Rewards are distributed every Monday at 00:00. The Honor Hall displays the top 3 couples from the past 3 weeks.\n(2) Monthly Ranking: Couples are ranked based on the increase in intimacy from CP gifts exchanged during the month. Rewards are distributed on the 1st of each month. The Honor Hall displays the top 3 couples from the past 3 months.\n(3) If the romantic relationship is terminated, the data will be cleared.",
+    "rule5": "5. If a user is suspected of using unauthorized methods to manipulate data during the event, the organizers reserve the right to clear the event data and revoke their eligibility.",
+    "rule6": "6. The final interpretation rights of this event belong to the official organizers, and this event is not affiliated with Apple Inc."
   },
   "ramadan": {
     "title": "Ramadan Mubarak",

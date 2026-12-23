@@ -3,7 +3,7 @@
   <div class="badge-mask" @click.self="$emit('close')">
     <div class="badge-panel">
       <!-- 关闭按钮 -->
-      <div class="close-btn" @click="$emit('close')"></div>
+      <!-- <div class="close-btn" @click="$emit('close')"></div> -->
 
       <!-- 档位胶囊：honorHallItemTitle 切图 -->
       <div class="panel-lv">{{ formatNum(lv) }}</div>
@@ -68,47 +68,44 @@ const { t } = useI18n();
 
   .badge-panel {
     position: relative;
-    width: 300px;
-    height: 430px;
-    padding: 30px 12px 14px;
+    width: 365px;
+    height: 501px;
+    padding: 49px 5px 13px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    background: url("@/assets/activity/newCp/honorHallItemBg.png") center center
-      no-repeat;
+    background: url("@/assets/activity/newCp/coasterBadgeBg.png") center center no-repeat;
     background-size: 100% 100%;
-    border-radius: 12px;
 
-    /* 关闭按钮：signClose 切图 */
-    .close-btn {
-      position: absolute;
-      top: -12px;
-      right: -12px;
-      z-index: 3;
-      width: 34px;
-      height: 34px;
-      background: url("@/assets/activity/newCp/signClose.png") center center
-        no-repeat;
-      background-size: 100% 100%;
-      cursor: pointer;
-    }
+    // /* 关闭按钮：signClose 切图 */
+    // .close-btn {
+    //   position: absolute;
+    //   top: -12px;
+    //   right: -12px;
+    //   z-index: 3;
+    //   width: 34px;
+    //   height: 34px;
+    //   background: url("@/assets/activity/newCp/signClose.png") center center
+    //     no-repeat;
+    //   background-size: 100% 100%;
+    //   cursor: pointer;
+    // }
 
     /* 档位胶囊：honorHallItemTitle 切图 */
     .panel-lv {
       position: absolute;
-      top: -13px;
+      top: -17px;
       left: 50%;
       transform: translateX(-50%);
-      width: 110px;
-      height: 26px;
-      line-height: 26px;
+      width: 180px;
+      height: 34px;
+      line-height: 34px;
       text-align: center;
-      background: url("@/assets/activity/newCp/honorHallItemTitle.png") center
-        center no-repeat;
+      background: url("@/assets/activity/newCp/coasterBadgeTitle.png") center center no-repeat;
       background-size: 100% 100%;
       font-family: Inter, sans-serif;
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 22px;
+      font-weight: bold;
       color: #93003b;
     }
 
@@ -121,16 +118,18 @@ const { t } = useI18n();
       -webkit-overflow-scrolling: touch;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 14px 10px;
+      gap: 20px 24px;
       align-content: start;
-      padding: 4px 2px;
 
       .cp-cell {
+        width: 172px;
+        height: 95px;
         display: flex;
         flex-direction: column;
         align-items: center;
 
         .cp-avatars {
+          
           position: relative;
           display: flex;
           align-items: center;
@@ -166,8 +165,7 @@ const { t } = useI18n();
             width: 16px;
             height: 14px;
             transform: translate(-50%, -50%);
-            background: url("@/assets/activity/newCp/honorLoveIcon.png") center
-              center no-repeat;
+            background: url("@/assets/activity/newCp/honorLoveIcon.png") center center no-repeat;
             background-size: 100% 100%;
             pointer-events: none;
           }

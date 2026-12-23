@@ -401,7 +401,16 @@
     "claimed": "Alındı",
     "locked": "Ulaşılmadı",
     "claimSuccess": "Başarıyla alındı",
-    "claimFail": "Alma başarısız"
+    "claimFail": "Alma başarısız",
+    "receive": "al",
+    "received": "alındı",
+    "rule": "Kurallar",
+    "rule1": "1. Romantik Hız Treni:\n(1) Partnerinize gönderdiğiniz her 1 altınlık CP hediyesi için 1 Aşk Puanı kazanırsınız.\n(2) Aşk Puanları belirtilen 7 seviyeye ulaştığında hız trenine binebilir ve ödül paketlerinin kilidini açabilirsiniz. Ödüller manuel olarak alınmalıdır ve her pazar saat 24:00'te sona erer.",
+    "rule2": "2. Çift Dönme Dolabı: Haftalık sıralamadaki en iyi 5 çift, gerçek zamanlı güncellemelerle otomatik olarak dönme dolapta gösterilir.",
+    "rule3": "3. Çift Girişi: Günlük giriş yaparak ödül kazanın.",
+    "rule4": "4. Çift Sıralamaları:\n(1) Haftalık Sıralama: Çiftlerin yakınlığı, bu hafta takas edilen CP hediyelerine göre sıralanır. Ödüller her pazartesi saat 00:00'da dağıtılır. Onur Salonu, son 3 haftanın en iyi 3 çiftini gösterir.\n(2) Aylık Sıralama: Çiftler, ay boyunca takas edilen CP hediyelerinden elde edilen yakınlık artışına göre sıralanır. Ödüller her ayın 1'inde dağıtılır. Onur Salonu, son 3 ayın en iyi 3 çiftini gösterir.\n(3) İlişki sonlandırılırsa veriler silinir.",
+    "rule5": "5. Etkinlik sırasında yetkisiz yöntemlerle veri manipülasyonu yaptığından şüphelenilen kullanıcıların etkinlik verilerini silme ve uygunluklarını iptal etme hakkı organizatörlere aittir.",
+    "rule6": "6. Bu etkinliğin nihai yorumlama hakkı resmi organizatörlere aittir ve bu etkinliğin Apple Inc. ile herhangi bir bağlantısı yoktur."
   },
   "ramadan": {
     "title": "Ramadan Mubarak",

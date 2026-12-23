@@ -12,11 +12,7 @@
       <div class="butterfly3"></div>
       <div class="coaster-scroll">
         <div class="coaster-stage">
-          <img
-            class="coaster-img"
-            src="@/assets/activity/newCp/rollerCoaster.png"
-            alt=""
-          />
+          <img class="coaster-img" src="@/assets/activity/newCp/rollerCoaster.png" alt="" />
           <div
             class="cp-badge"
             :class="'badge-' + (index + 1)"
@@ -36,74 +32,98 @@
             <div class="badge-love">
               <i class="love-icon"></i>
               <span>{{ formatNum(item.loveNum) }}</span>
+              <!-- <span>{{ formatNum(item.integral) }}</span> -->
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 小火车 + 当前 CP + 切换 CP -->
-    <div class="train-row">
-      <div class="train">
-        <div class="train-cp" v-if="selfCp.avatar">
-          <img :src="selfCp.avatar" alt="" />
-          <img :src="selfCp.reAvatar" alt="" />
-        </div>
-        <div class="train-love">
-          <span class="heart"></span>
-          <span class="num">{{ formatNum(selfCp.loveValue) }}</span>
-        </div>
-      </div>
-      <div class="switch-btn" @click="onChoose">{{ t("cp.switchCp") }}</div>
-      <span class="deco-heart deco-heart-1"></span>
-      <span class="deco-heart deco-heart-2"></span>
-    </div>
-
-    <!-- 档位进度：礼物 + 档位数值 -->
-    <div class="milestones">
-      <div
-        class="ms"
-        v-for="(pack, index) in giftPacks"
-        :key="index"
-        :class="{ 'is-active': pack.lv === selectedLv }"
-        @click="selectedLv = pack.lv"
-      >
-        <span class="ms-gift" :class="{ 'is-open': pack.received }"></span>
-        <span class="ms-num">{{ formatNum(pack.lv) }}</span>
-        <span class="ms-received" v-if="pack.received">{{
-          t("cp.receivedLabel")
-        }}</span>
-      </div>
-    </div>
-
-    <!-- 奖励面板：当前选中档位的奖励内容 -->
-    <div class="reward-panel" v-if="selectedPack">
-      <div class="panel-title">
-        {{ formatNum(selectedPack.lv) }} {{ t("cp.reward") }}
-      </div>
-      <div class="received-ribbon" v-if="selectedPack.received">
-        {{ t("cp.claimed") }}
-      </div>
-
-      <div class="reward-grid">
-        <div class="reward-cell" v-for="(r, i) in selectedRewards" :key="i">
-          <div class="cell-img">
-            <img :src="r.rewardUrl || r.url" alt="" />
+    <!-- 火车与档位进度共用横向滚动轨道 -->
+    <div class="train-progress-scroll" ref="trainProgressRef">
+      <!-- 小火车 + 当前 CP + 切换 CP -->
+      <div class="train-row" :style="{ '--train-left': `${trainLeft}px` }">
+        <div class="train">
+          <div class="train-cp" v-if="selfInfo.avatar || selfCp.reAvatar || selfCp.avatar">
+            <div class="avatar">
+              <img :src="selfInfo.avatar || defaultAvatar" alt="" />
+            </div>
+            <div class="re-avatar">
+              <img :src="selfCp.reAvatar || selfCp.avatar || defaultAvatar" alt="" />
+            </div>
+            <div class="train-love">
+              <span class="heart"></span>
+              <span class="num">{{ formatNum(selfCp.loveValue) }}</span>
+            </div>
           </div>
-          <div class="cell-label">
-            {{ formatNum(selectedPack.lv) }} {{ t("cp.reward") }}
+        </div>
+        <div class="switch-btn" @click="onChoose">{{ t("cp.switchCp") }}</div>
+      </div>
+
+      <!-- 档位进度：轨道实际宽 482px，节点中心从 62px 起每次递增 70px -->
+      <div class="milestones">
+        <div class="milestones-track" :style="{ '--progress-width': `${progressWidth}px` }">
+          <div
+            class="ms"
+            v-for="(pack, index) in giftPacks.slice(0, 7)"
+            :key="index"
+            :class="{ 'is-active': pack.lv === selectedLv }"
+            :style="{ left: `${62 + index * 70}px` }"
+            @click="selectedLv = pack.lv"
+          >
+            <span class="ms-gift" :class="{ 'is-open': pack.received }"></span>
+            <span class="ms-num">{{ formatNum(pack.lv) }}</span>
+            <span
+              class="ms-action"
+              :class="{ 'is-claimed': pack.received }"
+              v-if="pack.received || pack.canReceive"
+              @click.stop="onClaim(pack)"
+            >
+              <span>{{ pack.received ? t("cp.received") : t("cp.receive") }}</span>
+            </span>
           </div>
         </div>
       </div>
-
-      <div
-        class="claim-btn"
-        :class="{ 'is-disabled': !selectedPack.canReceive }"
-        @click="onClaim"
-      >
-        {{ claimText }}
-      </div>
     </div>
+
+    <!-- 奖励面板：支持左右滑动切换档位 -->
+    <Transition :name="slideName" mode="out-in">
+      <div
+        class="reward-panel"
+        v-if="selectedPack"
+        :key="selectedPack.lv"
+        @touchstart="onRewardTouchStart"
+        @touchend="onRewardTouchEnd"
+      >
+        <div class="panel-title">{{ formatNum(selectedPack.lv) }} {{ t("cp.reward") }}</div>
+
+        <div class="reward-grid">
+          <!-- 第一排：前两个奖励，大尺寸居中 -->
+          <div class="reward-row reward-row-top" v-if="selectedRewards.length">
+            <div class="reward-cell" v-for="(r, i) in selectedRewards.slice(0, 2)" :key="'top-' + i">
+              <div class="cell-img">
+                <img :src="r.rewardUrl || r.url" alt="" />
+              </div>
+              <sanaAutoText class="cell-label">
+                <span>{{ `${store.language === "ar" ? r.rewardNameAr : r.rewardName}*${r.rewardValue}` }}</span>
+              </sanaAutoText>
+            </div>
+          </div>
+
+          <!-- 第二排：剩余奖励，小尺寸居中 -->
+          <div class="reward-row reward-row-rest" v-if="selectedRewards.length > 2">
+            <div class="reward-cell" v-for="(r, i) in selectedRewards.slice(2)" :key="'rest-' + i">
+              <div class="cell-img">
+                <img :src="r.rewardUrl || r.url" alt="" />
+              </div>
+              <sanaAutoText class="cell-label">
+                <span>{{ `${store.language === "ar" ? r.rewardNameAr : r.rewardName}*${r.rewardValue}` }}</span>
+              </sanaAutoText>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Transition>
 
     <!-- 档位达成 CP 列表弹窗 -->
     <CoasterBadgeModal
@@ -116,7 +136,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from "vue";
+import { ref, computed, watch, onMounted, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
 import { showToast } from "vant";
@@ -134,67 +154,62 @@ const props = defineProps({
     type: Object,
     default: () => ({}),
   },
+  // 当前用户信息，头像取 /rank 返回的 cpSelf.avatar
+  selfInfo: {
+    type: Object,
+    default: () => ({}),
+  },
 });
 
 const emit = defineEmits(["open-choose", "open-reward", "refresh"]);
 
-// 当前选择的 CP（ActivityCp2026CpVO：uid/nick/avatar/reAvatar/loveValue）
-const selfCp = ref({});
-// 爱心值礼包档位（ActivityCp2026GiftPackVO[]）
-const giftPacks = ref([]);
+const selfCp = computed(() => props.pageData.selectedCp || {});
+// rankRewardsV2(groupType=1) 返回数组，与 giftPacks 按下标一一对应
+const rewardList = ref([]);
+// 保留 page 档位数据，并使用同下标的 rankRewardsV2 数据覆盖原 rewards
+const giftPacks = computed(() =>
+  (props.pageData.giftPacks || []).map((pack, index) => ({
+    ...pack,
+    rewards: rewardList.value[index] || [],
+  })),
+);
 // 当前选中的档位 lv
 const selectedLv = ref(null);
+const trainProgressRef = ref(null);
+const slideName = ref("reward-next");
+const touchStartX = ref(0);
+const touchStartY = ref(0);
 
 // 城堡过山车轨道上 CP 卡片的位置由样式类 badge-1 ~ badge-7 固定（见 .cp-badge 样式）
 const BADGE_COUNT = 7;
 
-// 生成假头像（本地 SVG：渐变色块 + 首字母，避免外网图片加载失败）
-const mockAvatar = (from, to, letter) =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="120" height="120" fill="url(#g)"/><text x="60" y="62" font-family="Arial" font-size="52" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="middle">${letter}</text></svg>`,
-  )}`;
+// 当前选中档位及其在 giftPacks 中的下标
+const selectedPackIndex = computed(() => {
+  const index = giftPacks.value.findIndex((p) => p.lv === selectedLv.value);
+  return index < 0 ? 0 : index;
+});
+const selectedPack = computed(() => giftPacks.value[selectedPackIndex.value] || null);
 
-const MOCK_AVATAR_COLORS = [
-  ["#ff9ecd", "#ff4f9a"],
-  ["#b993ff", "#6a4ce0"],
-  ["#ffd36e", "#ff9a3d"],
-  ["#7fd8ff", "#2f8ee6"],
-  ["#8ff0c4", "#1fae7a"],
-  ["#ffb3a7", "#ef5b6b"],
-  ["#ffd1ec", "#c2188b"],
-];
+// 高亮进度到最后一个可领取节点的中心；没有可领取节点时不显示高亮
+const progressWidth = computed(() => {
+  let lastCanReceiveIndex = -1;
+  giftPacks.value.slice(0, 7).forEach((pack, index) => {
+    if (pack.canReceive) lastCanReceiveIndex = index;
+  });
+  return lastCanReceiveIndex < 0 ? 0 : 62 + lastCanReceiveIndex * 70;
+});
 
-// 档位达成 CP：接口字段待补，先用 7 条本地占位数据预览布局
-const MOCK_COASTER_BADGES = [
-  150000, 500000, 1000000, 2500000, 5000000, 10000000, 15000000,
-].map((loveNum, i) => ({
-  avatar: mockAvatar(
-    ...MOCK_AVATAR_COLORS[i],
-    String.fromCharCode(65 + i),
-  ),
-  reAvatar: mockAvatar(
-    ...MOCK_AVATAR_COLORS[(i + 3) % MOCK_AVATAR_COLORS.length],
-    String.fromCharCode(97 + i),
-  ),
-  loveNum,
-}));
-
-// 当前选中档位
-const selectedPack = computed(
-  () =>
-    giftPacks.value.find((p) => p.lv === selectedLv.value) ||
-    giftPacks.value[0] ||
-    null,
-);
-
-// 爱心值礼包奖励配置：rankRewardsV2(groupType=1) 返回 Map<档位lv, PrizeVO[]>
-const rewardMap = ref({});
+// 车头位于火车图片右边缘；左右限位同时保护火车图片和前方切换 CP 按钮
+const trainLeft = computed(() => {
+  const maxLeft = 482 - 135 - 10 - 104;
+  return Math.min(Math.max(progressWidth.value - 135, 0), maxLeft);
+});
 
 const fetchRewards = async () => {
   try {
     const res = await api.rankRewardsV2(store, 1);
     if (res?.code === 200) {
-      rewardMap.value = res.data || {};
+      rewardList.value = res.data || [];
     } else {
       console.error("rankRewards error:", res?.message);
     }
@@ -202,8 +217,6 @@ const fetchRewards = async () => {
     console.error("rollerRewards error", e);
   }
 };
-
-onMounted(fetchRewards);
 
 // 本周各礼包档位最先达成的 CP（GET /giftFirst）
 // 返回按档位分组，每组最多 30 对 CP（按 finishTime 升序），这里统一归一成 { lv, list }
@@ -228,25 +241,27 @@ const fetchGiftFirst = async () => {
   }
 };
 
-onMounted(fetchGiftFirst);
+onMounted(() => {
+  fetchRewards();
+  fetchGiftFirst();
+});
 
-// 过山车卡片：每个档位取该组第一个达成的 CP，位置由 badge-1 ~ badge-7 固定
-const coasterBadges = computed(() => {
-  const list = giftFirstGroups.value
+// 过山车卡片：每个档位取该组第一个达成的 CP，接口无数据时不展示卡片
+const coasterBadges = computed(() =>
+  giftFirstGroups.value
     .map((g) => {
       const first = g.list[0];
       return {
         lv: g.lv,
         avatar: first.avatar,
         reAvatar: first.reAvatar,
-        loveNum: first.integral ?? first.loveNum ?? g.lv,
+        integral: first.integral,
+        loveNum: g.lv,
         list: g.list,
       };
     })
-    .slice(0, BADGE_COUNT);
-  // 接口暂无数据时回退到本地占位数据，保证布局可预览
-  return list.length ? list : MOCK_COASTER_BADGES;
-});
+    .slice(0, BADGE_COUNT),
+);
 
 // 点击卡片：打开该档位的达成 CP 列表弹窗
 const showBadge = ref(false);
@@ -257,45 +272,68 @@ const onBadgeClick = (item) => {
   showBadge.value = true;
 };
 
-// 奖励面板内容：优先取 rankRewardsV2 配置，未配置时兜底用 /page 的 giftPacks.rewards
-const selectedRewards = computed(() => {
-  const pack = selectedPack.value;
-  if (!pack) return [];
-  return rewardMap.value[String(pack.lv)] || pack.rewards || [];
-});
+// 当前档位的 rewards 已按 giftPacks 下标由 rankRewardsV2 覆盖
+const selectedRewards = computed(() => selectedPack.value?.rewards || []);
 
-// 按钮文案：已领取 / 可领取 / 未达成
-const claimText = computed(() => {
-  const p = selectedPack.value;
-  if (!p) return t("cp.claim");
-  if (p.received) return t("cp.claimed");
-  return p.canReceive ? t("cp.claim") : t("cp.locked");
-});
-
-// 用 props.pageData 填充本地状态
-const fillFromPageData = () => {
-  const data = props.pageData || {};
-  selfCp.value = data.selectedCp || {};
-  giftPacks.value = data.giftPacks || [];
-  // 默认选中：第一个可领取的档位，否则第一个档位
-  if (!giftPacks.value.some((p) => p.lv === selectedLv.value)) {
-    const firstClaimable = giftPacks.value.find((p) => p.canReceive);
-    selectedLv.value = firstClaimable
-      ? firstClaimable.lv
-      : (giftPacks.value[0]?.lv ?? null);
-  }
-  // 过山车卡片数据统一来自 /giftFirst（见 coasterBadges computed）
+// 将当前节点滚动到可视区域中央，首尾位置自动受滚动边界限制
+const scrollToSelected = async () => {
+  await nextTick();
+  const container = trainProgressRef.value;
+  if (!container || selectedLv.value == null) return;
+  const maxLeft = Math.max(0, container.scrollWidth - container.clientWidth);
+  const targetLeft = 62 + selectedPackIndex.value * 70 - container.clientWidth / 2;
+  container.scrollTo({
+    left: Math.min(Math.max(targetLeft, 0), maxLeft),
+    behavior: "smooth",
+  });
 };
 
-watch(() => props.pageData, fillFromPageData, { immediate: true, deep: true });
+// 点击节点或滑动面板后，统一设置动画方向并同步进度位置
+watch(selectedLv, (newLv, oldLv) => {
+  const newIndex = giftPacks.value.findIndex((pack) => pack.lv === newLv);
+  const oldIndex = giftPacks.value.findIndex((pack) => pack.lv === oldLv);
+  slideName.value = newIndex < oldIndex ? "reward-prev" : "reward-next";
+  scrollToSelected();
+});
+
+const onRewardTouchStart = (event) => {
+  const touch = event.changedTouches[0];
+  touchStartX.value = touch.clientX;
+  touchStartY.value = touch.clientY;
+};
+
+const onRewardTouchEnd = (event) => {
+  const touch = event.changedTouches[0];
+  const deltaX = touch.clientX - touchStartX.value;
+  const deltaY = touch.clientY - touchStartY.value;
+  // 纵向滚动页面时不触发档位切换
+  if (Math.abs(deltaX) < 50 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+  const targetIndex = deltaX < 0 ? selectedPackIndex.value + 1 : selectedPackIndex.value - 1;
+  const targetPack = giftPacks.value[targetIndex];
+  if (targetPack) selectedLv.value = targetPack.lv;
+};
+
+// 初始化或当前档位失效时，优先选中最后一个达成档位，否则选中第一个档位
+watch(
+  () => props.pageData.giftPacks,
+  () => {
+    if (!giftPacks.value.some((p) => p.lv === selectedLv.value)) {
+      let targetIndex = 0;
+      giftPacks.value.slice(0, 7).forEach((pack, index) => {
+        if (pack.canReceive) targetIndex = index;
+      });
+      selectedLv.value = giftPacks.value[targetIndex]?.lv ?? null;
+    }
+  },
+  { immediate: true },
+);
 
 const onChoose = () => {
   emit("open-choose");
 };
 
-// 领取爱心值礼包（POST /claim，lv 为档位阈值）
-const onClaim = async () => {
-  const pack = selectedPack.value;
+// 领取当前节点的爱心值礼包（POST /claim，lv 为档位阈值）
+const onClaim = async (pack) => {
   if (!pack) return;
   if (pack.received) {
     showToast(t("cp.claimed"));
@@ -356,8 +394,7 @@ const onClaim = async () => {
       margin: 0 auto;
       padding: 0 10px;
       box-sizing: border-box;
-      background: url("@/assets/activity/newCp/coasterTip.png") center center
-        no-repeat;
+      background: url("@/assets/activity/newCp/coasterTip.png") center center no-repeat;
       background-size: 100% 100%;
       .notice-text {
         font-family: Inter, sans-serif;
@@ -376,8 +413,7 @@ const onClaim = async () => {
       left: -24px;
       width: 71px;
       height: 68px;
-      background: url("@/assets/activity/newCp/butterfly1.png") no-repeat top
-        center;
+      background: url("@/assets/activity/newCp/butterfly1.png") no-repeat top center;
       background-size: 100% 100%;
     }
     .butterfly2 {
@@ -387,8 +423,7 @@ const onClaim = async () => {
       right: -1px;
       width: 32px;
       height: 31px;
-      background: url("@/assets/activity/newCp/butterfly2.png") no-repeat top
-        center;
+      background: url("@/assets/activity/newCp/butterfly2.png") no-repeat top center;
       background-size: 100% 100%;
     }
     .butterfly3 {
@@ -398,11 +433,9 @@ const onClaim = async () => {
       bottom: -20px;
       width: 45px;
       height: 56px;
-      background: url("@/assets/activity/newCp/butterfly3.png") no-repeat top
-        center;
+      background: url("@/assets/activity/newCp/butterfly3.png") no-repeat top center;
       background-size: 100% 100%;
     }
-
     // 横向滚动容器：长图超出时可左右滑动
     .coaster-scroll {
       width: 100%;
@@ -416,7 +449,6 @@ const onClaim = async () => {
         display: none;
       }
     }
-
     // 长图舞台：高度固定 190，宽度跟随图片比例撑开
     .coaster-stage {
       position: relative;
@@ -430,7 +462,6 @@ const onClaim = async () => {
         max-width: none;
       }
     }
-
     .cp-badge {
       position: absolute;
       z-index: 2;
@@ -452,20 +483,20 @@ const onClaim = async () => {
         left: 260px;
       }
       &.badge-4 {
-        left: 43%;
-        top: 53%;
+        top: 215px;
+        left: 340px;
       }
       &.badge-5 {
-        left: 63%;
-        top: 32%;
+        top: 130px;
+        left: 430px;
       }
       &.badge-6 {
-        left: 74%;
-        top: 14%;
+        top: 62px;
+        left: 490px;
       }
       &.badge-7 {
-        left: 87%;
-        top: 45%;
+        top: 189px;
+        left: 590px;
       }
 
       .badge-avatars {
@@ -483,8 +514,7 @@ const onClaim = async () => {
           justify-content: center;
           align-items: center;
           border-radius: 50%;
-          background: url("@/assets/activity/newCp/rollerAvatar.png") no-repeat
-            top center;
+          background: url("@/assets/activity/newCp/rollerAvatar.png") no-repeat top center;
           background-size: 100% 100%;
           img {
             width: 29px;
@@ -505,8 +535,7 @@ const onClaim = async () => {
         top: 8px;
         width: 22px;
         height: 18px;
-        background: url("@/assets/activity/newCp/arrow.png") center center
-          no-repeat;
+        background: url("@/assets/activity/newCp/arrow.png") center center no-repeat;
         background-size: 100% 100%;
       }
 
@@ -526,24 +555,16 @@ const onClaim = async () => {
         font-family: Inter, sans-serif;
         font-size: 10px;
         font-weight: bold;
-        background: url("@/assets/activity/newCp/honorTopNumber.png") center
-          center no-repeat;
+        background: url("@/assets/activity/newCp/honorTopNumber.png") center center no-repeat;
         background-size: 100% 100%;
         .love-icon {
           width: 12px;
           height: 11px;
-          background: url("@/assets/activity/newCp/honorLoveIcon.png") center
-            center no-repeat;
+          background: url("@/assets/activity/newCp/honorLoveIcon.png") center center no-repeat;
           background-size: 100% 100%;
         }
         > span {
-          background: linear-gradient(
-            180deg,
-            #ff007b 0%,
-            #e3006d 27.94%,
-            #e3006d 27.94%,
-            #99004a 100%
-          );
+          background: linear-gradient(180deg, #ff007b 0%, #e3006d 27.94%, #e3006d 27.94%, #99004a 100%);
           -webkit-background-clip: text;
           background-clip: text;
           -webkit-text-fill-color: transparent;
@@ -553,69 +574,93 @@ const onClaim = async () => {
     }
   }
 
-  // ===== 小火车 + 切换 CP =====
-  .train-row {
-    position: relative;
+  // ===== 小火车 + 档位进度：共用横向滚动轨道 =====
+  .train-progress-scroll {
     width: 100%;
     max-width: 345px;
-    height: 92px;
+    height: 135px;
     margin: 0 auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .train-row {
+    position: relative;
+    width: 482px;
+    height: 108px;
+    margin: 0;
 
     .train {
       position: absolute;
-      left: 0;
-      top: 0;
+      left: var(--train-left, 0px);
+      top: -32px;
       width: 135px;
       height: 108px;
-      background: url("@/assets/activity/newCp/train.png") center center
-        no-repeat;
+      background: url("@/assets/activity/newCp/train.png") center center no-repeat;
       background-size: 100% 100%;
 
       // 当前 CP 头像（叠在火车左侧）
       .train-cp {
         position: absolute;
-        left: 18px;
-        top: -4px;
+        top: 34px;
+        left: 41px;
+        width: 58px;
+        height: 30px;
         display: flex;
-        img {
-          width: 32px;
-          height: 32px;
+        justify-content: center;
+        align-items: center;
+        .avatar,
+        .re-avatar {
+          width: 30px;
+          height: 30px;
           border-radius: 50%;
-          border: 2px solid #ffd3e8;
-          object-fit: cover;
-          background: #6c5c78;
-          & + img {
-            margin-left: -10px;
-            z-index: 1;
+          background: url("@/assets/activity/newCp/trainAvatar.png") center center no-repeat;
+          background-size: 100% 100%;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          img {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            object-fit: cover;
           }
         }
-      }
-      // 爱心值胶囊
-      .train-love {
-        position: absolute;
-        left: 26px;
-        top: 30px;
-        display: flex;
-        align-items: center;
-        gap: 3px;
-        height: 18px;
-        padding: 0 8px;
-        border-radius: 9px;
-        background: linear-gradient(180deg, #ffb6dd 0%, #ff4fa5 100%);
-        border: 1px solid rgba(255, 255, 255, 0.7);
-        .heart {
-          width: 12px;
-          height: 11px;
-          background: url("@/assets/activity/newCp/loveIcon.png") center center
-            no-repeat;
-          background-size: 100% 100%;
+        .re-avatar {
+          margin-inline-start: -2px;
         }
-        .num {
+        // 爱心值胶囊
+        .train-love {
+          position: absolute;
+          top: 28px;
+          left: 4px;
+          right: 4px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 1px;
+          width: 49px;
+          height: 13px;
+          line-height: 13px;
           font-family: Inter, sans-serif;
           font-size: 10px;
-          font-weight: 800;
-          color: #fff;
-          line-height: 1;
+          font-weight: bold;
+          background: url("@/assets/activity/newCp/honorTopNumber.png") center center no-repeat;
+          background-size: 100% 100%;
+          .heart {
+            width: 12px;
+            height: 11px;
+            background: url("@/assets/activity/newCp/honorLoveIcon.png") center center no-repeat;
+            background-size: 100% 100%;
+          }
+          .num {
+            background: linear-gradient(180deg, #ff007b 0%, #e3006d 27.94%, #e3006d 27.94%, #99004a 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            transform: translateY(-1px);
+          }
         }
       }
     }
@@ -623,41 +668,40 @@ const onClaim = async () => {
     // 切换 CP 按钮
     .switch-btn {
       position: absolute;
-      left: 150px;
-      top: 26px;
-      width: 104px;
-      height: 37px;
-      line-height: 37px;
+      left: calc(var(--train-left, 0px) + 135px);
+      top: 19px;
+      width: 96px;
+      height: 35px;
+      line-height: 35px;
       text-align: center;
-      background: url("@/assets/activity/newCp/switch.png") center center
-        no-repeat;
+      background: url("@/assets/activity/newCp/switch.png") center center no-repeat;
       background-size: 100% 100%;
       color: #fff;
       font-family: Inter, sans-serif;
       font-size: 12px;
-      font-weight: 800;
-      text-shadow: 0 1px 2px rgba(150, 0, 70, 0.5);
+      font-weight: bold;
       cursor: pointer;
       white-space: nowrap;
-    }
-
-    // 右侧小爱心点缀
-    .deco-heart {
-      position: absolute;
-      background: url("@/assets/activity/newCp/loveIcon.png") center center
-        no-repeat;
-      background-size: 100% 100%;
-      &.deco-heart-1 {
-        left: 262px;
-        top: 64px;
-        width: 14px;
-        height: 13px;
+      padding-inline-start: 20px;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 10px;
+        left: 16px;
+        width: 23px;
+        height: 8px;
+        background: url("@/assets/activity/newCp/switchLeft.png") center center no-repeat;
+        background-size: 100% 100%;
       }
-      &.deco-heart-2 {
-        left: 276px;
-        top: 70px;
-        width: 10px;
-        height: 9px;
+      &::before {
+        content: "";
+        position: absolute;
+        top: 20px;
+        left: 16px;
+        width: 23px;
+        height: 8px;
+        background: url("@/assets/activity/newCp/switchRight.png") center center no-repeat;
+        background-size: 100% 100%;
       }
     }
   }
@@ -665,78 +709,101 @@ const onClaim = async () => {
   // ===== 档位进度 =====
   .milestones {
     position: relative;
-    display: flex;
-    justify-content: space-around;
-    align-items: flex-end;
-    width: 100%;
-    max-width: 345px;
-    margin: 0 auto 10px;
-    padding: 18px 4px 2px;
-    box-sizing: border-box;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
+    top: -50px;
+    left: 0;
+    // position: absolute;
+    width: 482px;
+    height: 70px;
+    // margin: 0 0 10px;
+    // padding: 18px 0 2px;
+    // box-sizing: border-box;
 
-    // 粉色底条
-    &::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 40px;
-      height: 26px;
-      border-radius: 13px;
-      background: linear-gradient(90deg, #ff9a9a 0%, #ff6f9e 100%);
-      opacity: 0.9;
-    }
-
-    .ms {
+    .milestones-track {
       position: relative;
-      z-index: 1;
-      flex: 0 0 auto;
-      width: 54px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      cursor: pointer;
+      width: 482px;
+      height: 70px;
 
-      .ms-gift {
-        width: 30px;
-        height: 34px;
-        background: url("@/assets/activity/newCp/giftLock.png") center center
-          no-repeat;
-        background-size: 100% 100%;
-        &.is-open {
-          background-image: url("@/assets/activity/newCp/giftUnLock.png");
+      // 浅色底条 + 高亮进度，高亮宽度由最后一个 canReceive=true 的节点决定
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        top: 12px;
+        left: 0;
+        height: 20px;
+        border-radius: 10px;
+      }
+      &::before {
+        width: 482px;
+        background: #d9d9d9;
+        opacity: 0.4;
+      }
+      &::after {
+        width: var(--progress-width, 0px);
+        background: linear-gradient(90deg, #ff9a9a 0%, #ff6f9e 100%);
+        opacity: 0.9;
+      }
+
+      .ms {
+        position: absolute;
+        top: 0;
+        z-index: 1;
+        width: 51px;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        cursor: pointer;
+
+        .ms-gift {
+          width: 31px;
+          height: 34px;
+          margin-top: -6px;
+          background: url("@/assets/activity/newCp/giftLock.png") center center no-repeat;
+          background-size: 100% 100%;
+          &.is-open {
+            width: 37px;
+            height: 41px;
+            margin-top: -12px;
+            background-image: url("@/assets/activity/newCp/giftUnLock.png");
+          }
         }
-      }
-      .ms-num {
-        margin-top: 2px;
-        font-family: Inter, sans-serif;
-        font-size: 12px;
-        font-weight: 800;
-        color: #fff;
-        line-height: 14px;
-        text-shadow: 0 1px 2px rgba(120, 0, 50, 0.4);
-      }
-      .ms-received {
-        margin-top: 2px;
-        height: 14px;
-        line-height: 14px;
-        padding: 0 6px;
-        border-radius: 7px;
-        background: url("@/assets/activity/newCp/receivedBtn.png") center center
-          no-repeat;
-        background-size: 100% 100%;
-        color: #d6006f;
-        font-family: Inter, sans-serif;
-        font-size: 9px;
-        font-weight: 800;
-        white-space: nowrap;
-      }
+        .ms-num {
+          margin-top: 2px;
+          font-family: Inter, sans-serif;
+          font-size: 16px;
+          font-weight: bold;
+          color: #fff;
+          line-height: 16px;
+        }
+        .ms-action {
+          margin-top: 2px;
+          width: 51px;
+          height: 16px;
+          line-height: 16px;
+          background: url("@/assets/activity/newCp/received.png") center center no-repeat;
+          background-size: 100% 100%;
+          font-family: Inter, sans-serif;
+          font-size: 10px;
+          text-align: center;
+          font-weight: bold;
+          white-space: nowrap;
+          cursor: pointer;
+          > span {
+            background: linear-gradient(90deg, #540022 0%, #ba004b 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+          }
 
-      &.is-active .ms-num {
-        color: #fff7b0;
+          &.is-claimed {
+            cursor: default;
+          }
+        }
+
+        // &.is-active .ms-num {
+        //   color: #fff7b0;
+        // }
       }
     }
   }
@@ -744,111 +811,90 @@ const onClaim = async () => {
   // ===== 奖励面板 =====
   .reward-panel {
     position: relative;
-    width: 100%;
-    max-width: 345px;
-    min-height: 430px;
+    width: 361px;
+    height: 440px;
     margin: 0 auto;
-    padding: 54px 26px 18px;
+    padding: 73px 35px 33px;
     box-sizing: border-box;
-    background: url("@/assets/activity/newCp/trainRewardBg.png") center center
-      no-repeat;
+    background: url("@/assets/activity/newCp/trainRewardBg.png") center center no-repeat;
     background-size: 100% 100%;
 
     .panel-title {
-      position: absolute;
-      top: 40px;
-      left: 0;
-      right: 0;
       text-align: center;
       font-family: Inter, sans-serif;
       font-size: 20px;
-      font-weight: 900;
-      background: linear-gradient(180deg, #ff7db4 0%, #d4005a 100%);
+      line-height: 20px;
+      font-weight: bold;
+      background: linear-gradient(90deg, #ff0067 0%, #99003e 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
-      letter-spacing: 0.5px;
-    }
-
-    // 已领角标
-    .received-ribbon {
-      position: absolute;
-      top: 62px;
-      right: 18px;
-      width: 54px;
-      height: 24px;
-      line-height: 24px;
-      text-align: center;
-      background: url("@/assets/activity/newCp/receivedBtn.png") center center
-        no-repeat;
-      background-size: 100% 100%;
-      color: #c5006a;
-      font-family: Inter, sans-serif;
-      font-size: 11px;
-      font-weight: 800;
+      margin-bottom: 50px;
     }
 
     .reward-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
 
-      .reward-cell {
+      .reward-row {
         display: flex;
-        flex-direction: column;
-        align-items: center;
+        justify-content: center;
+        gap: 8px;
 
-        .cell-img {
-          width: 100%;
-          aspect-ratio: 1 / 1;
-          border-radius: 8px;
-          background: linear-gradient(180deg, #ff6cae 0%, #ee0f78 100%);
-          box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.45),
-            0 2px 4px rgba(150, 0, 60, 0.3);
+        .reward-cell {
+          flex: none;
+          width: 91px;
           display: flex;
-          justify-content: center;
+          flex-direction: column;
           align-items: center;
-          overflow: hidden;
-          img {
-            width: 84%;
-            height: 84%;
+
+          .cell-img {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: url("@/assets/activity/newCp/trainGiftBg.png") center center no-repeat;
+            background-size: 100% 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            > img {
+              max-width: 88px;
+              max-height: 88px;
+              width: auto;
+              height: auto;
+              object-fit: contain;
+            }
+          }
+
+          .cell-label {
+            max-width: 100%;
+            margin-top: 5px;
+            font-family: Inter, sans-serif;
+            font-size: 16px;
+            line-height: 20px;
+            font-weight: bold;
+            color: #ff0067;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+        }
+      }
+      .reward-row-top {
+        gap: 21px;
+      }
+      .reward-row-top .reward-cell {
+        width: 106px;
+        .cell-label {
+          > img {
+            max-width: 84px;
+            max-height: 84px;
+            width: auto;
+            height: auto;
             object-fit: contain;
           }
         }
-
-        .cell-label {
-          margin-top: 4px;
-          font-family: Inter, sans-serif;
-          font-size: 11px;
-          font-weight: 800;
-          color: #d6006f;
-        }
-      }
-    }
-
-    // 领取按钮
-    .claim-btn {
-      width: 150px;
-      height: 38px;
-      line-height: 38px;
-      margin: 16px auto 0;
-      text-align: center;
-      border-radius: 19px;
-      border: 1px solid rgba(255, 255, 255, 0.7);
-      background: linear-gradient(180deg, #ffb1dc 0%, #ef3d98 100%);
-      color: #fff;
-      font-family: Inter, sans-serif;
-      font-size: 15px;
-      font-weight: 800;
-      text-shadow: 0 1px 2px rgba(150, 0, 70, 0.5);
-      box-shadow: 0 3px 0 #a30f55;
-      cursor: pointer;
-
-      &.is-disabled {
-        filter: grayscale(0.5);
-        opacity: 0.7;
-        cursor: default;
       }
     }
   }
