@@ -8,21 +8,31 @@
       <!-- 档位胶囊：honorHallItemTitle 切图 -->
       <div class="panel-lv">{{ formatNum(lv) }}</div>
 
-      <!-- CP 列表：两列，每对 CP = 双头像 + 心 + 两个昵称 -->
-      <div class="cp-grid">
+      <!-- CP 列表：两列，每对 CP = 双头像 + 心 + 两个昵称；内容超出时自动循环滚动 -->
+      <div
+        class="cp-grid"
+        ref="gridRef"
+        @touchstart.passive="pauseAutoScroll"
+        @touchend="resumeAutoScroll"
+        @touchcancel="resumeAutoScroll"
+        @mouseenter="pauseAutoScroll"
+        @mouseleave="resumeAutoScroll"
+      >
         <div class="cp-cell" v-for="(cp, index) in list" :key="index">
           <div class="cp-avatars">
             <div class="avatar">
               <img :src="cp.avatar" alt="" />
+              <div>
+                <span>{{ cp.nick || "Username" }}</span>
+              </div>
             </div>
             <span class="heart"></span>
-            <div class="avatar">
+            <div class="re-avatar">
               <img :src="cp.reAvatar" alt="" />
+              <div>
+                <span>{{ cp.reNick || "Username" }}</span>
+              </div>
             </div>
-          </div>
-          <div class="cp-names">
-            <span>{{ cp.nick || "Username" }}</span>
-            <span>{{ cp.reNick || "Username" }}</span>
           </div>
         </div>
       </div>
@@ -33,10 +43,11 @@
 </template>
 
 <script setup>
+import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 import { formatNum } from "../utils.js";
 
-defineProps({
+const props = defineProps({
   // 当前档位（爱心值阈值）
   lv: {
     type: [Number, String],
@@ -51,6 +62,71 @@ defineProps({
 defineEmits(["close"]);
 
 const { t } = useI18n();
+
+const gridRef = ref(null);
+
+// 每秒滚动距离（375 设计稿 px），按当前根字号换算，跟随 rem 等比缩放
+const AUTO_SCROLL_SPEED = 24;
+
+let rafId = null;
+let periodOffset = 0; // 一个循环周期的滚动距离（px）
+let offset = 0; // 累积滚动位置，避免直接读写 scrollTop 被取整卡住
+let paused = false;
+let lastTime = 0;
+
+const stopAutoScroll = () => {
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+};
+
+const startAutoScroll = async () => {
+  stopAutoScroll();
+  await nextTick();
+  const el = gridRef.value;
+  const count = props.list.length;
+  if (!el || !count) return;
+
+  const firstCell = el.children[0];
+  const nextCycleCell = el.children[count * 2];
+  if (!firstCell || !nextCycleCell) return;
+  periodOffset = nextCycleCell.offsetTop - firstCell.offsetTop;
+  // 内容不够一个循环周期（不足一屏）时不滚动
+  if (periodOffset <= 0 || el.scrollHeight - el.clientHeight < periodOffset) return;
+
+  const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 37.5;
+  const speed = (AUTO_SCROLL_SPEED * remPx) / 37.5;
+
+  offset = el.scrollTop;
+  lastTime = 0;
+  const step = (now) => {
+    if (!lastTime) lastTime = now;
+    // 切后台回来时 delta 会很大，做上限保护
+    const delta = Math.min(now - lastTime, 64);
+    lastTime = now;
+    if (paused) {
+      // 用户手动拖动后，重新对齐当前滚动位置
+      offset = el.scrollTop;
+    } else {
+      offset += (speed * delta) / 1000;
+      // 每滚过一个周期就回到周期起点，内容重复所以视觉上是无缝的
+      if (offset >= periodOffset) offset %= periodOffset;
+      el.scrollTop = offset;
+    }
+    rafId = requestAnimationFrame(step);
+  };
+  rafId = requestAnimationFrame(step);
+};
+
+// 触摸/悬停时暂停，避免与手动滑动抢滚动
+const pauseAutoScroll = () => {
+  paused = true;
+};
+const resumeAutoScroll = () => {
+  paused = false;
+};
+
+onMounted(startAutoScroll);
+onUnmounted(stopAutoScroll);
 </script>
 
 <style lang="scss" scoped>
@@ -74,7 +150,8 @@ const { t } = useI18n();
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    background: url("@/assets/activity/newCp/coasterBadgeBg.png") center center no-repeat;
+    background: url("@/assets/activity/newCp/coasterBadgeBg.png") center center
+      no-repeat;
     background-size: 100% 100%;
 
     // /* 关闭按钮：signClose 切图 */
@@ -101,7 +178,8 @@ const { t } = useI18n();
       height: 34px;
       line-height: 34px;
       text-align: center;
-      background: url("@/assets/activity/newCp/coasterBadgeTitle.png") center center no-repeat;
+      background: url("@/assets/activity/newCp/coasterBadgeTitle.png") center
+        center no-repeat;
       background-size: 100% 100%;
       font-family: Inter, sans-serif;
       font-size: 22px;
@@ -111,49 +189,90 @@ const { t } = useI18n();
 
     /* 双列 CP 列表 */
     .cp-grid {
-      flex: 1;
-      min-height: 0;
+      width: 352px;
+      height: 439px;
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      // 自动滚动时隐藏滚动条
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      &::-webkit-scrollbar {
+        display: none;
+      }
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      align-items: flex-start;
       gap: 20px 24px;
-      align-content: start;
 
       .cp-cell {
-        width: 172px;
-        height: 95px;
+        width: 164px;
+        height: 99px;
         display: flex;
         flex-direction: column;
         align-items: center;
 
         .cp-avatars {
-          
+          width: 164px;
+          height: 84px;
           position: relative;
           display: flex;
           align-items: center;
           justify-content: center;
-
-          .avatar {
-            width: 50px;
-            height: 50px;
+          .avatar,
+          .re-avatar {
+            width: 84px;
+            height: 84px;
             box-sizing: border-box;
             border-radius: 50%;
-            border: 2px solid rgba(255, 255, 255, 0.9);
             overflow: hidden;
-            background: #5a3a52;
-
-            & + .avatar {
-              margin-left: -8px;
-            }
-
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(
+              36.61deg,
+              #cb6777 4.75%,
+              #ffbed8 95.25%
+            );
             img {
-              width: 100%;
-              height: 100%;
+              width: 80px;
+              height: 80px;
+              border-radius: 50%;
               object-fit: cover;
-              display: block;
             }
+            > div {
+              position: absolute;
+              top: 84px;
+              // 昵称宽度按头像宽（两头像重叠 4px，取 80px），超出用省略号截断
+              width: 80px;
+              height: 15px;
+              line-height: 15px;
+              font-size: 12px;
+              font-weight: bold;
+              text-align: center;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              // 省略号由外层绘制，取渐变主色，避免与内层渐变文字不同色
+              color: #ffd663;
+              font-family: Noto Sans;
+              > span {
+                background: linear-gradient(
+                  89.97deg,
+                  #ffd663 2.43%,
+                  #fffba2 50.3%,
+                  #ffc01e 98.17%
+                );
+                -webkit-background-clip: text;
+                background-clip: text;
+                -webkit-text-fill-color: transparent;
+              }
+            }
+          }
+
+          .re-avatar {
+            margin-left: -4px;
           }
 
           /* 中间小爱心 */
@@ -162,32 +281,13 @@ const { t } = useI18n();
             left: 50%;
             top: 50%;
             z-index: 2;
-            width: 16px;
-            height: 14px;
+            width: 27px;
+            height: 23px;
             transform: translate(-50%, -50%);
-            background: url("@/assets/activity/newCp/honorLoveIcon.png") center center no-repeat;
+            background: url("@/assets/activity/newCp/chooseCpIcon.png") center
+              center no-repeat;
             background-size: 100% 100%;
             pointer-events: none;
-          }
-        }
-
-        .cp-names {
-          width: 100%;
-          margin-top: 4px;
-          display: flex;
-          justify-content: center;
-          gap: 4px;
-
-          span {
-            max-width: 50%;
-            font-family: Inter, sans-serif;
-            font-size: 10px;
-            font-weight: 700;
-            color: #ffe1f0;
-            text-align: center;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
           }
         }
       }

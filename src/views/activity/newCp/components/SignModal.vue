@@ -22,8 +22,8 @@
         </div>
       </div>
 
-      <!-- CP 列表：左=我（默认头像占位），中间=签到状态心，右=CP -->
-      <div class="cp-list">
+      <!-- CP 列表：一行横向排列，超出可左右滑动；点击中间的爱心即为该 CP 签到 -->
+      <div class="cp-list" ref="listRef">
         <!-- 骨架屏：page 数据返回 cpList 之前，按真实行布局占位 -->
         <template v-if="cpLoading">
           <div class="cp-row cp-skeleton" v-for="n in 2" :key="'sk' + n">
@@ -54,7 +54,12 @@
               <div class="cp-name">{{ t("cp.me") }}</div>
             </div>
 
-            <span class="cp-heart" :class="'cp-heart-' + heartOf(cp)"></span>
+            <!-- 中间的爱心即签到入口 -->
+            <span
+              class="cp-heart"
+              :class="'cp-heart-' + heartOf(cp)"
+              @click.stop="onSign(cp)"
+            ></span>
 
             <div class="cp-user">
               <div class="avatar-wrap">
@@ -63,24 +68,17 @@
               <div class="cp-name">{{ cp.nick || "Username" }}</div>
             </div>
           </div>
-          <div class="cp-empty" v-if="cpList.length === 0">{{ t("cp.noCp") }}</div>
+          <div class="cp-empty" v-if="cpList.length === 0">
+            {{ t("cp.noCp") }}
+          </div>
         </template>
-      </div>
-
-      <!-- 签到按钮 -->
-      <div
-        class="sign-btn"
-        :class="{ 'sign-btn-disabled': !canSign }"
-        @click="onSign"
-      >
-        {{ canSign ? t("cp.sign") : t("cp.signed") }}
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, computed, onMounted, watch, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
 import { showToast } from "vant";
@@ -125,14 +123,14 @@ watch(
   { deep: true },
 );
 
-// 签到奖励配置：rankRewardsV2(groupType=2) 返回 Map<签到次数, PrizeVO[]>
-const rewardMap = ref({});
+// 签到奖励配置：rankRewardsV2(groupType=2) 返回数组，下标 0 即第 1 天（兼容 Map 形式）
+const rewardMap = ref([]);
 
 const fetchRewards = async () => {
   try {
     const res = await api.rankRewardsV2(store, 2);
     if (res?.code === 200) {
-      rewardMap.value = res.data || {};
+      rewardMap.value = res.data || [];
     } else {
       console.error("rankRewards error:", res?.message);
     }
@@ -141,25 +139,27 @@ const fetchRewards = async () => {
   }
 };
 
-onMounted(() => {
-  if (props.pageData.signInfo) signInfo.value = props.pageData.signInfo;
-  fetchRewards();
-});
-
-// Day 格子：按签到次数（key）升序，取该档位首个奖品图，已签次数以内标记为已获得
+// Day 格子：第 index+1 天取该档位首个奖品图；已获得标记取 page 接口 signInfo.rewardList 的 obtained
 const days = computed(() => {
-  const list = Object.entries(rewardMap.value || {})
-    .map(([count, rewards]) => ({ count: Number(count), rewards: rewards || [] }))
-    .sort((a, b) => a.count - b.count);
-
+  const data = rewardMap.value;
+  // 对象形式时 Object.values 按数字 key 升序，与数组下标一致
+  const groups = Array.isArray(data) ? data : Object.values(data || {});
   const completed = signInfo.value.completedCount || 0;
+  // rewardList 与档位一一对应，按下标取 obtained
+  const obtainedList = signInfo.value.rewardList || [];
 
-  return list.map((item) => ({
-    label: `Day ${item.count}`,
-    img: item.rewards[0]?.rewardUrl || item.rewards[0]?.url,
-    obtained: item.count <= completed,
-    isToday: !signInfo.value.todaySigned && item.count === completed + 1,
-  }));
+  return groups.map((rewards, index) => {
+    const count = index + 1;
+    const list = rewards || [];
+    return {
+      label: `Day ${count}`,
+      img: list[0]?.rewardUrl || list[0]?.url,
+      obtained: obtainedList.length
+        ? Boolean(obtainedList[index]?.obtained)
+        : count <= completed,
+      isToday: !signInfo.value.todaySigned && count === completed + 1,
+    };
+  });
 });
 
 // 签到状态心：只有当前 CP 有真实状态
@@ -172,15 +172,51 @@ const heartOf = (cp) => {
 };
 
 // 可签到判定：今天没签过且有选中的 CP 即可（以 todaySigned 为准，避免 canSignToday 缺失/口径不一致导致点不了）
-const canSign = computed(() => !!selectedUid.value && !signInfo.value.todaySigned);
+const canSign = computed(
+  () => !!selectedUid.value && !signInfo.value.todaySigned,
+);
 
-const onSign = async () => {
-  if (!canSign.value) {
+// CP 列表容器：进入时把今天要签到的 CP 顶到最左侧
+const listRef = ref(null);
+
+const scrollToToday = async () => {
+  await nextTick();
+  const el = listRef.value;
+  if (!el || cpLoading.value) return;
+  const index = cpList.value.findIndex((cp) => cp.uid === selectedUid.value);
+  const cell = el.children[index < 0 ? 0 : index];
+  if (!cell) return;
+  // inline: start = 贴左（RTL 下自动镜像），block: nearest 避免带动页面滚动
+  cell.scrollIntoView({
+    behavior: "instant",
+    inline: "start",
+    block: "nearest",
+  });
+};
+
+onMounted(() => {
+  if (props.pageData.signInfo) signInfo.value = props.pageData.signInfo;
+  fetchRewards();
+  scrollToToday();
+});
+
+// 数据回来后再定位一次（骨架屏期间还没有真实卡片）
+watch(
+  () => cpLoading.value,
+  (loading) => {
+    if (!loading) scrollToToday();
+  },
+);
+
+// 点击 CP 中间的爱心即签到
+const onSign = async (cp) => {
+  if (!cp?.uid || !canSign.value) {
     showToast(t("cp.signed"));
     return;
   }
+  selectedUid.value = cp.uid;
   try {
-    const res = await api.sign(store, selectedUid.value);
+    const res = await api.sign(store, cp.uid);
     if (res?.code === 200) {
       showToast(t("cp.signSuccess"));
       signInfo.value = res.data || signInfo.value;
@@ -215,18 +251,18 @@ const onSign = async () => {
     padding: 14px 11px 18px;
     box-sizing: border-box;
     -webkit-overflow-scrolling: touch;
-     background: url("@/assets/activity/newCp/signBg.png") center center
+    background: url("@/assets/activity/newCp/signBg.png") center center
       no-repeat;
     background-size: 100% 100%;
 
     /* 关闭按钮：signClose 切图 */
     .close-btn {
       position: absolute;
-      top: -14px;
-      right: -14px;
+      top: -30px;
+      right: -19px;
       z-index: 3;
-      width: 40px;
-      height: 40px;
+      width: 59px;
+      height: 59px;
       background: url("@/assets/activity/newCp/signClose.png") center center
         no-repeat;
       background-size: 100% 100%;
@@ -235,60 +271,74 @@ const onSign = async () => {
 
     /* 标题胶囊：signTitleBg 切图 */
     .panel-title {
-      width: 196px;
-      height: 34px;
+      width: 215px;
+      height: 30px;
       margin: 0 auto;
-      line-height: 32px;
+      line-height: 30px;
       background: url("@/assets/activity/newCp/signTitleBg.png") center center
         no-repeat;
       background-size: 100% 100%;
-      color: #fff;
+      color: #93003b;
       font-family: Inter, sans-serif;
-      font-size: 16px;
-      font-weight: 800;
+      font-size: 12px;
+      font-weight: bold;
       text-align: center;
-      letter-spacing: 0.5px;
-      text-shadow: 0 1px 2px rgba(140, 0, 70, 0.45);
     }
 
     /* Day 奖励格子：3 列 */
     .day-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px 6px;
-      margin-top: 12px;
-
+      // 滚动容器会裁剪所有溢出，这里留出 15px 上内边距，让 day-num 的 top:-15px 落在容器内
+      margin-top: 15px;
+      padding-top: 15px;
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 5px;
+      overflow-y: auto;
+      &::-webkit-scrollbar {
+        display: none;
+      }
       .day-card {
         position: relative;
-        height: 82px;
-        padding-top: 5px;
-        box-sizing: border-box;
+        width: 100px;
+        height: 100px;
+        flex-shrink: 0;
         background: url("@/assets/activity/newCp/signDayBg.png") center center
           no-repeat;
         background-size: 100% 100%;
-
+        box-sizing: border-box;
+        padding: 16px 12px 7px;
         /* Day 标签：signDayNunberBg 切图 */
         .day-num {
-          width: 72px;
-          height: 19px;
+          position: absolute;
+          top: -15px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 96px;
+          height: 29px;
+          line-height: 29px;
           margin: 0 auto;
-          line-height: 19px;
           background: url("@/assets/activity/newCp/signDayNunberBg.png") center
             center no-repeat;
           background-size: 100% 100%;
           color: #fff;
           font-family: Inter, sans-serif;
-          font-size: 11px;
-          font-weight: 800;
+          font-size: 22px;
           text-align: center;
           white-space: nowrap;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          box-sizing: border-box;
+          padding-bottom: 10px;
         }
 
         .day-gift {
           display: block;
-          width: 54px;
-          height: 54px;
-          margin: 1px auto 0;
+          max-width: 76px;
+          max-height: 76px;
+          width: auto;
+          height: auto;
           object-fit: contain;
         }
 
@@ -322,47 +372,55 @@ const onSign = async () => {
       }
     }
 
-    /* CP 列表 */
+    /* CP 列表：单行横向排列，超出左右滑动 */
     .cp-list {
-      max-height: 240px;
+      height: 400px;
       margin-top: 12px;
-      overflow-y: auto;
       overflow-x: hidden;
+      overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 2px;
+      // 横向滑动不显示滚动条
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      &::-webkit-scrollbar {
+        display: none;
+      }
 
       .cp-row {
-        flex-shrink: 0;
+        width: 261px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 4px 6px;
         border-radius: 12px;
-        border: 1.5px solid transparent;
-        box-sizing: border-box;
-
-        &.is-selected {
-          border-color: #ffe38a;
-          background: rgba(255, 255, 255, 0.1);
-        }
-
         .cp-user {
-          width: 96px;
+          width: 86px;
           display: flex;
           flex-direction: column;
           align-items: center;
           .avatar-wrap {
-            width: 62px;
-            height: 62px;
+            width: 86px;
+            height: 86px;
             border-radius: 50%;
             box-sizing: border-box;
             overflow: hidden;
-            background: #4a3a44;
+            background: linear-gradient(
+              36.61deg,
+              #cb6777 4.75%,
+              #ffbed8 95.25%
+            );
+            display: flex;
+            justify-content: center;
+            align-items: center;
             .avatar {
-              width: 100%;
-              height: 100%;
+              width: 82px;
+              height: 82px;
               object-fit: cover;
+              border-radius: 50%;
               display: block;
             }
           }
@@ -382,8 +440,8 @@ const onSign = async () => {
 
         /* 状态心：signStatus0~3 切图 */
         .cp-heart {
-          width: 44px;
-          height: 40px;
+          width: 42px;
+          height: 34px;
           background-repeat: no-repeat;
           background-position: center center;
           background-size: 100% 100%;
@@ -405,8 +463,9 @@ const onSign = async () => {
 
       /* 空态：铺满列表区并上下左右居中，颜色与标题一致 */
       .cp-empty {
+        flex: none;
+        width: 100%;
         min-height: 208px;
-        flex: 1;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -448,31 +507,6 @@ const onSign = async () => {
           height: 40px;
           border-radius: 8px;
         }
-      }
-    }
-
-    /* 签到按钮 */
-    .sign-btn {
-      width: 200px;
-      height: 42px;
-      margin: 14px auto 0;
-      line-height: 42px;
-      text-align: center;
-      border-radius: 21px;
-      border: 1px solid rgba(255, 255, 255, 0.5);
-      background: linear-gradient(180deg, #ffb1dc 0%, #ef3d98 100%);
-      color: #fff;
-      font-family: Inter, sans-serif;
-      font-size: 16px;
-      font-weight: 800;
-      text-shadow: 0 1px 2px rgba(140, 0, 70, 0.5);
-      box-shadow: 0 3px 0 #a30f55;
-      cursor: pointer;
-
-      &.sign-btn-disabled {
-        filter: grayscale(0.45);
-        opacity: 0.75;
-        cursor: default;
       }
     }
   }
