@@ -905,6 +905,7 @@ onMounted(fetchRank);
       background: url("@/assets/activity/newCp/monthSelfCenter.png") center center no-repeat;
       background-size: 100% 100%;
       gap: 4px;
+      direction: ltr;
       .badge-heart {
         width: 32px;
         height: 27px;
@@ -930,8 +931,43 @@ onMounted(fetchRank);
     height: 403px; // 290（列表）+ 113（self）
   }
 
-  // ===== 阿拉伯语（RTL）适配：左右元素镜像互换 =====
+  // ===== 阿拉伯语（RTL）适配 =====
   &.is-ar {
+    // 列表行 / 我的排名行保持 RTL 排版（序号靠右、爱心值胶囊靠左），
+    // 但每对 CP 内部让「自己」在左：把 CP 的 order 排到自己前面（RTL 下先排的在右）
+    .rank-item,
+    .rank-mine {
+      > .user:nth-child(2) {
+        order: 3;
+      }
+      > .user:nth-child(4) {
+        order: 1;
+      }
+    }
+    .rank-item {
+      > .rank-no {
+        order: 0;
+      }
+      > .pair-heart {
+        order: 2;
+      }
+      > .love-pill {
+        order: 4;
+      }
+      // 胶囊上的小爱心装饰随 RTL 移到右侧
+      .love-pill::after {
+        left: auto;
+        right: -5px;
+      }
+    }
+    .rank-mine {
+      > .rank-no {
+        order: 0;
+      }
+      > .self-badge {
+        order: 2;
+      }
+    }
     .reward-icon {
       left: auto;
       right: 5px;
@@ -939,71 +975,6 @@ onMounted(fetchRank);
     .honour-icon {
       right: auto;
       left: 6px;
-    }
-    // 前三名两个头像与名字牌左右互换（加上 .user-pair 提升特异性，才能覆盖基础规则）
-    .podium-1 .user-pair {
-      .avatar-wrap-left {
-        left: auto;
-        right: 17px;
-      }
-      .avatar-wrap-right {
-        right: auto;
-        left: 20px;
-      }
-      .user-name-left {
-        left: auto;
-        right: 23px;
-      }
-      .user-name-right {
-        right: auto;
-        left: 23px;
-      }
-    }
-    .podium-2 .user-pair {
-      .avatar-wrap-left {
-        left: auto;
-        right: 15px;
-      }
-      .avatar-wrap-right {
-        right: auto;
-        left: 17px;
-      }
-      .user-name-left {
-        left: auto;
-        right: 10px;
-      }
-      .user-name-right {
-        right: auto;
-        left: 10px;
-      }
-    }
-    .podium-3 .user-pair {
-      .avatar-wrap-left {
-        left: auto;
-        right: 19px;
-      }
-      .avatar-wrap-right {
-        right: auto;
-        left: 18px;
-      }
-      .user-name-left {
-        left: auto;
-        right: 14px;
-      }
-      .user-name-right {
-        right: auto;
-        left: 13px;
-      }
-    }
-    // 榜单行与 ME 行整体镜像（flex 主轴 + 逻辑 margin 自动翻转）
-    .rank-item,
-    .rank-mine {
-      direction: rtl;
-    }
-    // 爱心值胶囊左侧图标在 RTL 下移到右侧
-    .rank-item .love-pill::after {
-      left: auto;
-      right: -5px;
     }
   }
 }

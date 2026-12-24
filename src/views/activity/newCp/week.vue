@@ -553,8 +553,20 @@ onMounted(fetchRank);
     }
   }
 
-  // ===== 阿拉伯语（RTL）适配：左右元素镜像互换 =====
+  // ===== 阿拉伯语（RTL）适配 =====
+  // 榜单行、我的排名行不镜像：自己的头像固定在最左、CP 在右，与 LTR 一致
   &.is-ar {
+    // 行内整体按 LTR 排版：user-left / user-right 的物理位置、love-block 内部（爱心图标+数字）
+    // 的方向都不随 RTL 翻转，只有名次标签单独靠右
+    .rank-item,
+    .rank-mine {
+      direction: ltr;
+    }
+    // 但昵称文本仍按 RTL 排版（阿语从右往左书写）
+    .rank-item .user-name,
+    .rank-mine .user-name {
+      direction: rtl;
+    }
     .reward-icon {
       left: auto;
       right: 5px;
@@ -563,28 +575,11 @@ onMounted(fetchRank);
       right: auto;
       left: 6px;
     }
-    .rank-list .rank-item {
-      .user-left {
-        left: auto;
-        right: 66px;
-      }
-      .user-right {
-        right: auto;
-        left: 61px;
-      }
-    }
+    // 我的排名行：只把名次标签挪到右侧，两个头像仍保持自己在左、CP 在右
     .rank-mine {
       .rank-tag {
         left: auto;
         right: 6px;
-      }
-      .user-left {
-        left: auto;
-        right: 61px;
-      }
-      .user-right {
-        right: auto;
-        left: 61px;
       }
     }
   }

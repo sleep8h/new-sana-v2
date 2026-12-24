@@ -49,9 +49,9 @@
           >
             <div class="cp-user">
               <div class="avatar-wrap">
-                <img :src="signAvatar" class="avatar" alt="" />
+                <img :src="cp.avatar || signAvatar" class="avatar" alt="" />
               </div>
-              <div class="cp-name">{{ t("cp.me") }}</div>
+              <div class="cp-name">{{ cp.nick || t("cp.me") }}</div>
             </div>
 
             <!-- 中间的爱心即签到入口 -->
@@ -63,9 +63,9 @@
 
             <div class="cp-user">
               <div class="avatar-wrap">
-                <img :src="cp.avatar || signAvatar" class="avatar" alt="" />
+                <img :src="cp.cpAvatar || signAvatar" class="avatar" alt="" />
               </div>
-              <div class="cp-name">{{ cp.nick || "Username" }}</div>
+              <div class="cp-name">{{ cp.cpNick || "Username" }}</div>
             </div>
           </div>
           <div class="cp-empty" v-if="cpList.length === 0">

@@ -25,20 +25,20 @@
         <template v-else>
           <div class="cp-item" v-for="(item, index) in cpList" :key="index">
             <div class="avatars">
-              <!-- 左：我（取 /rank 的 cpSelf 头像，缺失时用默认头像占位） -->
+              <!-- 左：我（取 cpList 返回的自己的 avatar，缺失时用默认头像占位） -->
               <div class="avatar avatar-left">
-                <img v-if="selfInfo.avatar" :src="selfInfo.avatar" alt="" />
+                <img v-if="item.avatar" :src="item.avatar" alt="" />
               </div>
               <!-- 右：CP 真实头像，缺失时回退默认头像 -->
               <div class="avatar avatar-right">
-                <img :src="item.avatar" alt="" />
+                <img :src="item.cpAvatar" alt="" />
               </div>
               <span class="heart"></span>
             </div>
 
             <div class="names">
-              <div class="name">{{ selfInfo.nick || t("cp.me") }}</div>
-              <div class="name">{{ item.nick || "Username" }}</div>
+              <div class="name">{{ item.nick || t("cp.me") }}</div>
+              <div class="name">{{ item.cpNick || "Username" }}</div>
             </div>
 
             <div class="choose-btn" @click="onChoose(item)">
@@ -68,16 +68,11 @@ const emit = defineEmits(["close", "selected"]);
 const { t } = useI18n();
 const store = useMainStore();
 
-// 父组件透传的 CP 列表（/page 返回的 cpList，ActivityCp2026CpVO: uid/nick/avatar/intimacy/loveValue/selected）
+// 父组件透传的 CP 列表（/page 返回的 cpList，每项含自己的 nick/avatar 与 CP 的 cpNick/cpAvatar）
 defineProps({
   cpList: {
     type: Array,
     default: () => [],
-  },
-  // 我自己的信息（取 /rank 的 cpSelf：nick/avatar）
-  selfInfo: {
-    type: Object,
-    default: () => ({}),
   },
   // 列表加载中：显示骨架屏
   loading: {

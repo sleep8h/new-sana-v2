@@ -48,18 +48,12 @@
       <!-- 小火车 + 当前 CP + 切换 CP -->
       <div class="train-row" :style="{ '--train-left': pct(trainLeft) }">
         <div class="train">
-          <div
-            class="train-cp"
-            v-if="selfInfo.avatar || selfCp.reAvatar || selfCp.avatar"
-          >
+          <div class="train-cp" v-if="selfCp.avatar || selfCp.cpAvatar">
             <div class="avatar">
-              <img :src="selfInfo.avatar || defaultAvatar" alt="" />
+              <img :src="selfCp.avatar || defaultAvatar" alt="" />
             </div>
             <div class="re-avatar">
-              <img
-                :src="selfCp.reAvatar || selfCp.avatar || defaultAvatar"
-                alt=""
-              />
+              <img :src="selfCp.cpAvatar || defaultAvatar" alt="" />
             </div>
             <div class="train-love">
               <span class="heart"></span>
@@ -210,11 +204,6 @@ const store = useMainStore();
 const props = defineProps({
   // 父组件透传的 /page 整页数据
   pageData: {
-    type: Object,
-    default: () => ({}),
-  },
-  // 当前用户信息，头像取 /rank 返回的 cpSelf.avatar
-  selfInfo: {
     type: Object,
     default: () => ({}),
   },

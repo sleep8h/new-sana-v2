@@ -37,21 +37,21 @@
             v-for="(item, index) in cpList.slice(0, 5)"
             :key="index"
             :style="{
-              '--x': `${ellipsePoints[index]?.x ?? 0}px`,
-              '--y': `${ellipsePoints[index]?.y ?? 0}px`,
+              left: `calc(50% + ${ellipsePoints[index]?.x ?? 0}%)`,
+              top: `calc(50% + ${ellipsePoints[index]?.y ?? 0}%)`,
             }"
           >
             <!-- 卡片内层：反向旋转抵消掉容器角度，保证卡片内容（数字/头像/爱心数）永远正立 -->
             <div class="card-inner" :style="{ transform: `rotate(${angle}deg)` }">
               <!-- 顶部数字徽章（第 1/2/3/4/5 名，用 CSS 背景图，各自独立类名） -->
               <div class="card-no" :class="'card-no-' + (index + 1)" alt="" />
-              <!-- 双圆头像（两人 CP，每人各带一个底图，重叠 8px） -->
+              <!-- 双圆头像（两人 CP，每人各带一个底图，重叠 8px）：左=自己，右=CP -->
               <div class="avatars">
                 <div class="avatar-wrap">
                   <img class="avatar" :src="item.avatar" alt="" />
                 </div>
                 <div class="avatar-wrap">
-                  <img class="avatar" :src="item.reAvatar" alt="" />
+                  <img class="avatar" :src="item.cpAvatar || item.reAvatar" alt="" />
                 </div>
               </div>
               <!-- 爱心数 + 小爱心图标 -->
@@ -79,7 +79,6 @@
       <RollerCoaster
         v-if="curTab === 1"
         :pageData="pageData"
-        :selfInfo="selfInfo"
         @open-choose="showChoose = true"
         @open-reward="showRollerReward = true"
         @refresh="fetchHeaderData"
@@ -92,7 +91,6 @@
     <ChooseCpModal
       v-if="showChoose"
       :cpList="pageData.cpList || []"
-      :selfInfo="selfInfo"
       :loading="!Array.isArray(pageData.cpList)"
       @close="showChoose = false"
       @selected="onCpSelected"
@@ -132,18 +130,16 @@ const curTab = ref(1);
 const weekTime = ref(0);
 const monthTime = ref(0);
 // 椭圆上 5 个点的坐标（中心点为原点，按椭圆 border 计算，逆时针排列，第1名从原第2位开始顺延）
-// ferris-wheel: 宽 295（水平半径 147.5）、高 325（垂直半径 162.5）
+// 数值为相对摩天轮容器（379×402）宽高的百分比，容器随 rem 等比缩放时距离同步缩放
 const ellipsePoints = [
-  { x: -140, y: -50 }, // 第1名：左上
-  { x: -87, y: 132 }, // 第2名：左下
-  { x: 87, y: 132 }, // 第3名：右下
-  { x: 140, y: -50 }, // 第4名：右上
-  { x: 0, y: -163 }, // 第5名：正上
+  { x: -36.94, y: -12.44 }, // 第1名：左上
+  { x: -22.96, y: 32.84 }, // 第2名：左下
+  { x: 22.96, y: 32.84 }, // 第3名：右下
+  { x: 36.94, y: -12.44 }, // 第4名：右上
+  { x: 0, y: -40.55 }, // 第5名：正上
 ];
-// 摩天轮卡片数据（周榜前 5，字段 avatar/reAvatar/loveNum）
+// 摩天轮卡片数据（周榜前 5，字段 avatar=自己 / cpAvatar（兼容 reAvatar）=CP / loveNum）
 const cpList = ref([]);
-// 当前用户自己的信息（取 /rank 的 cpSelf：nick/avatar）
-const selfInfo = ref({});
 // 整页数据（selectedCp / cpList / signInfo / giftPacks），透传给子组件避免重复请求
 const pageData = ref({});
 const showChoose = ref(false);
@@ -236,8 +232,6 @@ const fetchWeekTop5 = async () => {
   try {
     const res = await api.rank(store, 1, { size: 5 });
     if (res?.code === 200) {
-      // cpSelf：当前用户自己的 nick/avatar（cpList 接口不返回，取榜单接口的）
-      selfInfo.value = res.data?.cpSelf || {};
       cpList.value = (res.data?.cpList || []).slice(0, 5).map((item) => ({
         ...item,
         loveNum: item.integral ?? 0,
@@ -399,8 +393,8 @@ onUnmounted(() => {
           top: 50%;
           left: 50%;
           opacity: 1;
-          // 用椭圆坐标定位卡片中心，使其落在 ferris-wheel 的 border 上
-          transform: translate(var(--x), var(--y)) translate(-50%, -50%);
+          // 卡片中心落在椭圆 border 上：left/top 由 JS 按百分比给出，这里只做自身居中
+          transform: translate(-50%, -50%);
 
           // 第一名特殊背景
           &.cp-card-first .card-inner {
@@ -479,6 +473,8 @@ onUnmounted(() => {
               display: flex;
               align-items: center;
               justify-content: center;
+              // 头像按物理顺序排列：自己始终在左、CP 在右（阿语下不被镜像）
+              direction: ltr;
               .avatar-wrap {
                 position: relative;
                 width: 55px;
