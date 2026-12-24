@@ -32,11 +32,12 @@ export const select = (store, cpUid) =>
 
 /**
  * 4.3 情侣签到（POST）
- * @param {number} cpUid 当前选择的 CP uid（必填）
+ * @param {number} uid 签到发起方（cpList 中本行的 uid）
+ * @param {number} cpUid 当前 CP 的 uid（cpList 中本行的 cpUid）
  * @returns {Promise} WebServiceMessage<ActivityCp2026SignVO>
  */
-export const sign = (store, cpUid) =>
-  postForm("/h5doings/activity/cp2026/sign", withAuth(store, { cpUid }));
+export const sign = (store, uid, cpUid) =>
+  postForm("/h5doings/activity/cp2026/sign", withAuth(store, { uid, cpUid }));
 
 /**
  * 4.4 领取爱心值礼包（POST）

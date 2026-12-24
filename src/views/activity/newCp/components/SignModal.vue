@@ -9,7 +9,7 @@
       <div class="panel-title">{{ t("cp.checkIn") }}</div>
 
       <!-- 签到奖励：Day 格子（signDayBg 底 + signDayNunberBg 标签 + 礼物图） -->
-      <div class="day-grid">
+      <div class="day-grid" ref="dayGridRef">
         <div
           class="day-card"
           :class="{ 'is-obtained': day.obtained, 'is-today': day.isToday }"
@@ -42,10 +42,10 @@
         <template v-else>
           <div
             class="cp-row"
-            :class="{ 'is-selected': cp.uid === selectedUid }"
+            :class="{ 'is-selected': cp.cpUid === selectedUid }"
             v-for="(cp, index) in cpList"
             :key="index"
-            @click="selectedUid = cp.uid"
+            @click="selectedUid = cp.cpUid"
           >
             <div class="cp-user">
               <div class="avatar-wrap">
@@ -126,11 +126,28 @@ watch(
 // 签到奖励配置：rankRewardsV2(groupType=2) 返回数组，下标 0 即第 1 天（兼容 Map 形式）
 const rewardMap = ref([]);
 
+// Day 格子横向滚动：英文贴左边，阿语贴右边（inline: start 按语言方向自动镜像）
+const dayGridRef = ref(null);
+
+const scrollToTodayDay = async () => {
+  await nextTick();
+  const el = dayGridRef.value;
+  if (!el) return;
+  const cell = el.children[todayDayIndex];
+  if (!cell) return;
+  cell.scrollIntoView({
+    behavior: "instant",
+    inline: "start",
+    block: "nearest",
+  });
+};
+
 const fetchRewards = async () => {
   try {
     const res = await api.rankRewardsV2(store, 2);
     if (res?.code === 200) {
       rewardMap.value = res.data || [];
+      scrollToTodayDay();
     } else {
       console.error("rankRewards error:", res?.message);
     }
@@ -138,6 +155,12 @@ const fetchRewards = async () => {
     console.error("signRewards error", e);
   }
 };
+
+// 今天是本周第几天（周一为 Day 1，周日为 Day 7），对应高亮的 Day 格子
+const todayDayIndex = (() => {
+  const weekDay = new Date().getDay(); // 0 为周日
+  return weekDay === 0 ? 6 : weekDay - 1;
+})();
 
 // Day 格子：第 index+1 天取该档位首个奖品图；已获得标记取 page 接口 signInfo.rewardList 的 obtained
 const days = computed(() => {
@@ -157,24 +180,24 @@ const days = computed(() => {
       obtained: obtainedList.length
         ? Boolean(obtainedList[index]?.obtained)
         : count <= completed,
-      isToday: !signInfo.value.todaySigned && count === completed + 1,
+      // 今天周几就高亮对应的 Day 格子（周四 → Day 4）
+      isToday: index === todayDayIndex,
     };
   });
 });
 
-// 签到状态心：只有当前 CP 有真实状态
+// 签到状态心：直接取 page 接口 cpList[].signStatus
 // 0 双方未签 / 1 我签了 / 2 对方签了 / 3 双方都签
 const heartOf = (cp) => {
-  if (cp.uid !== signInfo.value.cpUid) return 0;
-  if (signInfo.value.pairSignedToday) return 3;
-  if (signInfo.value.todaySigned) return 1;
-  return 0;
+  const status = Number(cp?.signStatus);
+  return Number.isNaN(status) ? 0 : status;
 };
 
-// 可签到判定：今天没签过且有选中的 CP 即可（以 todaySigned 为准，避免 canSignToday 缺失/口径不一致导致点不了）
-const canSign = computed(
-  () => !!selectedUid.value && !signInfo.value.todaySigned,
-);
+// 可签到判定：只看该行 cpList[].signStatus，1（我已签）、3（双方已签）不可再签
+const canSignFor = (cp) => {
+  const status = Number(cp?.signStatus);
+  return status === 0 || status === 2;
+};
 
 // CP 列表容器：进入时把今天要签到的 CP 顶到最左侧
 const listRef = ref(null);
@@ -183,7 +206,7 @@ const scrollToToday = async () => {
   await nextTick();
   const el = listRef.value;
   if (!el || cpLoading.value) return;
-  const index = cpList.value.findIndex((cp) => cp.uid === selectedUid.value);
+  const index = cpList.value.findIndex((cp) => cp.cpUid === selectedUid.value);
   const cell = el.children[index < 0 ? 0 : index];
   if (!cell) return;
   // inline: start = 贴左（RTL 下自动镜像），block: nearest 避免带动页面滚动
@@ -210,13 +233,13 @@ watch(
 
 // 点击 CP 中间的爱心即签到
 const onSign = async (cp) => {
-  if (!cp?.uid || !canSign.value) {
+  if (!cp?.cpUid || !canSignFor(cp)) {
     showToast(t("cp.signed"));
     return;
   }
-  selectedUid.value = cp.uid;
+  selectedUid.value = cp.cpUid;
   try {
-    const res = await api.sign(store, cp.uid);
+    const res = await api.sign(store, cp.uid, cp.cpUid);
     if (res?.code === 200) {
       showToast(t("cp.signSuccess"));
       signInfo.value = res.data || signInfo.value;
@@ -294,7 +317,10 @@ const onSign = async (cp) => {
       justify-content: flex-start;
       align-items: center;
       gap: 5px;
+      overflow-x: auto;
       overflow-y: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
       &::-webkit-scrollbar {
         display: none;
       }
