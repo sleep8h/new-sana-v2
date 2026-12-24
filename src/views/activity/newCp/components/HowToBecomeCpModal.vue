@@ -112,6 +112,8 @@ const marqueeDuration = computed(() => Math.max(6, gifts.value.length * 4));
       height: 146px;
       margin-top: 24px;
       overflow: hidden;
+      // 跑马灯按物理 LTR 排列：阿语下若走 RTL，轨道会从右侧向左溢出，平移到一半后右侧露白
+      direction: ltr;
     }
 
     .htbc-track {

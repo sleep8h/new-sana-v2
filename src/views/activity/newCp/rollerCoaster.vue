@@ -542,6 +542,8 @@ const onClaim = async (pack) => {
       width: 64px;
       height: 44px;
       transform: translate(-50%, -50%);
+      // 卡片内部（头像行 + 爱心值胶囊）按 LTR 排版，否则阿语下 flex-start 翻到右侧，与 left:0 的胶囊错位
+      direction: ltr;
 
       // 每个卡片的位置按类名固定（left/top 为卡片中心，相对长图的百分比）
       &.badge-1 {
@@ -701,6 +703,8 @@ const onClaim = async (pack) => {
         display: flex;
         justify-content: center;
         align-items: center;
+        // 内部头像行与爱心值胶囊按 LTR 排版，避免阿语下 inline-start 镜像导致错位
+        direction: ltr;
         .avatar,
         .re-avatar {
           width: 30px;
@@ -783,7 +787,10 @@ const onClaim = async (pack) => {
       font-weight: bold;
       cursor: pointer;
       white-space: nowrap;
-      padding-inline-start: 20px;
+      // 按钮与两个箭头都是物理定位，内部统一按 LTR 排版，避免阿语下 inline-start 内边距镜像到右侧
+      direction: ltr;
+      padding-left: 20px;
+      box-sizing: border-box;
       &::after {
         content: "";
         position: absolute;
@@ -816,8 +823,10 @@ const onClaim = async (pack) => {
       width: 132px;
       height: 35px;
       box-sizing: border-box;
-      padding-inline-start: 40px;
-      padding-inline-end: 15px;
+      // 按钮与卷轴切图都是物理定位，内部按 LTR 排版，避免阿语下内边距镜像
+      direction: ltr;
+      padding-left: 40px;
+      padding-right: 15px;
       display: flex;
       justify-content: center;
       align-items: center;
