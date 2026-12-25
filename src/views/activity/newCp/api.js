@@ -14,13 +14,19 @@ const withAuth = (store, params = {}) => ({
 });
 
 /**
+ * 本活动专用请求配置
+ * 全局默认 timeout 5s，测试服并发请求时容易超时被 abort（ECONNABORTED / Request aborted）
+ */
+const CFG = { timeout: 15000 };
+
+/**
  * 4.1 活动首页（POST）
  * @param {object} store pinia store
  * @param {object} opts { cpUid?: number } 指定 CP，传入后保存为当前选择
  * @returns {Promise} WebServiceMessage<ActivityCp2026ActivityVO>
  */
 export const page = (store, opts = {}) =>
-  postForm("/h5doings/activity/cp2026/page", withAuth(store, opts));
+  postForm("/h5doings/activity/cp2026/page", withAuth(store, opts), CFG);
 
 /**
  * 4.2 选择 CP（POST）
@@ -28,7 +34,7 @@ export const page = (store, opts = {}) =>
  * @returns {Promise} WebServiceMessage<ActivityCp2026CpVO>
  */
 export const select = (store, cpUid) =>
-  postForm("/h5doings/activity/cp2026/select", withAuth(store, { cpUid }));
+  postForm("/h5doings/activity/cp2026/select", withAuth(store, { cpUid }), CFG);
 
 /**
  * 4.3 情侣签到（POST）
@@ -37,7 +43,7 @@ export const select = (store, cpUid) =>
  * @returns {Promise} WebServiceMessage<ActivityCp2026SignVO>
  */
 export const sign = (store, uid, cpUid) =>
-  postForm("/h5doings/activity/cp2026/sign", withAuth(store, { uid, cpUid }));
+  postForm("/h5doings/activity/cp2026/sign", withAuth(store, { uid, cpUid }), CFG);
 
 /**
  * 4.4 领取爱心值礼包（POST）
@@ -45,7 +51,7 @@ export const sign = (store, uid, cpUid) =>
  * @returns {Promise} WebServiceMessage<List<PrizeVO>>
  */
 export const claim = (store, lv) =>
-  postForm("/h5doings/activity/cp2026/claim", withAuth(store, { lv }));
+  postForm("/h5doings/activity/cp2026/claim", withAuth(store, { lv }), CFG);
 
 /**
  * 4.5 前三周期 Top3（GET）
@@ -53,7 +59,7 @@ export const claim = (store, lv) =>
  * @returns {Promise} WebServiceMessage<List<ActivityCp2026HistoryVO>>
  */
 export const history = (store, type) =>
-  get("/h5doings/activity/cp2026/history", withAuth(store, { type }));
+  get("/h5doings/activity/cp2026/history", withAuth(store, { type }), CFG);
 
 /**
  * 4.6 当前周期完整榜单（GET）
@@ -70,6 +76,7 @@ export const rank = (store, type, opts = {}) =>
       sub: opts.sub ?? false,
       ...(opts.str ? { str: opts.str } : {}),
     }),
+    CFG,
   );
 
 /**
@@ -78,14 +85,14 @@ export const rank = (store, type, opts = {}) =>
  * @returns {Promise} WebServiceMessage<Map<Integer, List<RankReward>>>
  */
 export const rankRewardsV2 = (store, groupType) =>
-  get("/h5doings/activity/cp2026/rankRewardsV2", withAuth(store, { groupType }));
+  get("/h5doings/activity/cp2026/rankRewardsV2", withAuth(store, { groupType }), CFG);
 
 /**
  * 4.8 兼容列表接口（POST，等价于 /page 不传 cpUid）
  * @deprecated 新前端建议直接使用 page
  */
 export const list = (store) =>
-  postForm("/h5doings/activity/cp2026/list", withAuth(store));
+  postForm("/h5doings/activity/cp2026/list", withAuth(store), CFG);
 
 /**
  * 4.9 本周各礼包档位最先达成的 CP（GET）
@@ -93,4 +100,4 @@ export const list = (store) =>
  * @returns {Promise} WebServiceMessage<List<ActivityCp2026GiftFirstVO>>
  */
 export const giftFirst = (store) =>
-  get("/h5doings/activity/cp2026/giftFirst", withAuth(store));
+  get("/h5doings/activity/cp2026/giftFirst", withAuth(store), CFG);
