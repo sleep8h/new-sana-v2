@@ -965,7 +965,8 @@ const onClaim = async (pack) => {
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
-      margin-bottom: 50px;
+      // margin-bottom: 50px;
+      margin-bottom: 30px;
     }
 
     // 已领取印章：居中盖在奖励区上方，不拦截点击

@@ -16,9 +16,21 @@
           v-for="(day, index) in days"
           :key="index"
         >
-          <div class="day-num">{{ day.label }}</div>
+          <!-- 当天用高亮底图，非当天用暗色底图 -->
+          <div class="day-num" :class="{ 'day-num-un': !day.isToday }">{{ day.label }}</div>
           <img v-if="day.img" :src="day.img" class="day-gift" alt="" />
-          <span class="day-check" v-if="day.obtained"></span>
+          <!-- 奖励名称：外层负责背景胶囊与左右留白，内层滚动文字严格受留白约束 -->
+          <div class="day-reward-name" v-if="day.rewardName">
+            <sanaAutoText class="day-reward-name-text">
+              <span>{{ day.rewardName }}</span>
+            </sanaAutoText>
+          </div>
+          <!-- 角标：过去的日期显示签到成功/未签，当天只在已签时显示，未来日期不显示 -->
+          <span
+            class="day-check"
+            v-if="day.icon"
+            :class="'day-check-' + day.icon"
+          ></span>
         </div>
       </div>
 
@@ -44,7 +56,7 @@
             class="cp-row"
             :class="{ 'is-selected': cp.cpUid === selectedUid }"
             v-for="(cp, index) in cpList"
-            :key="index"
+            :key="cp.cpUid ?? index"
             @click="selectedUid = cp.cpUid"
           >
             <div class="cp-user">
@@ -105,8 +117,16 @@ const signInfo = ref(props.pageData.signInfo || {});
 const selectedUid = ref(
   props.pageData.selectedCp?.uid ?? props.pageData.signInfo?.cpUid,
 );
-// 我的 CP 列表
-const cpList = computed(() => props.pageData.cpList || []);
+// 我的 CP 列表：按今日签到完成度（signStatus 0~3）从高到低排序，同分保持接口原顺序（亲密值倒序）
+const cpList = computed(() => {
+  const statusOf = (cp) => {
+    const s = Number(cp?.signStatus);
+    return Number.isNaN(s) ? 0 : s;
+  };
+  return [...(props.pageData.cpList || [])].sort(
+    (a, b) => statusOf(b) - statusOf(a),
+  );
+});
 // CP 列表骨架屏：page 数据返回 cpList（含空数组）后关闭
 const cpLoading = ref(!Array.isArray(props.pageData.cpList));
 
@@ -174,12 +194,35 @@ const days = computed(() => {
   return groups.map((rewards, index) => {
     const count = index + 1;
     const list = rewards || [];
+    const first = list[0] || {};
+    const obtained = obtainedList.length
+      ? Boolean(obtainedList[index]?.obtained)
+      : count <= completed;
+
+    // 奖励名称：阿语取 rewardNameAr，其他语言取 rewardName；有数量时拼成 name*value
+    const name =
+      store.language === "ar"
+        ? first.rewardNameAr || first.rewardName
+        : first.rewardName;
+
+    // 角标：已过去的日期按是否签到显示成功/失败；当天只看已签；未来日期不显示
+    let icon = "";
+    if (index < todayDayIndex) {
+      icon = obtained ? "success" : "error";
+    } else if (index === todayDayIndex && obtained) {
+      icon = "success";
+    }
+
     return {
       label: `Day ${count}`,
-      img: list[0]?.rewardUrl || list[0]?.url,
-      obtained: obtainedList.length
-        ? Boolean(obtainedList[index]?.obtained)
-        : count <= completed,
+      img: first.rewardUrl || first.url,
+      rewardName: name
+        ? first.rewardValue != null
+          ? `${name}*${first.rewardValue}`
+          : name
+        : "",
+      obtained,
+      icon,
       // 今天周几就高亮对应的 Day 格子（周四 → Day 4）
       isToday: index === todayDayIndex,
     };
@@ -270,8 +313,8 @@ const onSign = async (cp) => {
   .sign-panel {
     position: relative;
     width: 333px;
-    height: 606px;
-    padding: 14px 11px 18px;
+    height: 629px;
+    padding: 14px 11px 14px;
     box-sizing: border-box;
     -webkit-overflow-scrolling: touch;
     background: url("@/assets/activity/newCp/signBg.png") center center
@@ -312,7 +355,8 @@ const onSign = async (cp) => {
     .day-grid {
       // 滚动容器会裁剪所有溢出，这里留出 15px 上内边距，让 day-num 的 top:-15px 落在容器内
       margin-top: 15px;
-      padding-top: 15px;
+      // 上下 15px 容纳 day-num / day-reward-name 的溢出，左右 8px 让首尾格子和弹窗边缘留空
+      padding: 15px 8px 15px;
       display: flex;
       justify-content: flex-start;
       align-items: center;
@@ -357,6 +401,11 @@ const onSign = async (cp) => {
           align-items: center;
           box-sizing: border-box;
           padding-bottom: 10px;
+
+          // 非当天：换成暗色底图
+          &.day-num-un {
+            background-image: url("@/assets/activity/newCp/signDayNunberBgUn.png");
+          }
         }
 
         .day-gift {
@@ -368,40 +417,60 @@ const onSign = async (cp) => {
           object-fit: contain;
         }
 
-        /* 已获得：金色对勾角标 */
-        .day-check {
+        .day-reward-name {
           position: absolute;
-          right: 4px;
-          bottom: 4px;
-          width: 16px;
-          height: 16px;
-          border-radius: 50%;
-          background: #ffd75e;
-          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-          &::after {
-            content: "";
-            position: absolute;
-            left: 5px;
-            top: 2px;
-            width: 4px;
-            height: 8px;
-            border-right: 2px solid #a3135a;
-            border-bottom: 2px solid #a3135a;
-            transform: rotate(40deg);
+          bottom: -15px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 77px;
+          height: 21px;
+          background: url("@/assets/activity/newCp/signItemGiftName.png") center
+            center no-repeat;
+          background-size: 100% 100%;
+          box-sizing: border-box;
+          // 左右留白放在外层：内层滚动文字被限制在这段留白之内，不再贴到胶囊边缘
+          padding: 0 6px 5px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+
+          // 滚动文字容器：宽度 = 胶囊宽 - 左右留白，超出即滚动
+          .day-reward-name-text {
+            width: 100%;
+            font-family: Inter, sans-serif;
+            font-size: 11px;
+            line-height: 21px;
+            color: #fff;
+            text-align: center;
           }
         }
 
-        /* 今日可签：呼吸高亮 */
-        &.is-today {
-          animation: todayPulse 1.4s ease-in-out infinite;
+        /* 右下角签到角标：成功 / 未签 两种切图 */
+        .day-check {
+          position: absolute;
+          top: 30px;
+          left: 25px;
+          right: 25px;
+          width: 50px;
+          height: 50px;
+          background-repeat: no-repeat;
+          background-position: center;
+          background-size: 100% 100%;
+
+          &.day-check-success {
+            background-image: url("@/assets/activity/newCp/signSuccess.png");
+          }
+          &.day-check-error {
+            background-image: url("@/assets/activity/newCp/signError.png");
+          }
         }
       }
     }
 
     /* CP 列表：单行横向排列，超出左右滑动 */
     .cp-list {
-      height: 400px;
-      margin-top: 12px;
+      height: 406px;
+      margin-top: 20px;
       overflow-x: hidden;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
@@ -544,16 +613,6 @@ const onSign = async (cp) => {
   }
   100% {
     background-position: 0 50%;
-  }
-}
-
-@keyframes todayPulse {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 3px rgba(255, 226, 120, 0.6));
-  }
-  50% {
-    filter: drop-shadow(0 0 8px rgba(255, 238, 160, 1));
   }
 }
 </style>

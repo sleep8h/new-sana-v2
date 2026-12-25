@@ -25,37 +25,40 @@
 
       <!-- 摩天轮区域：5 对 CP 卡片绕摩天轮旋转，但卡片本身保持正立 -->
       <div class="ferris-wrap">
-        <!-- 旋转容器：摩天轮图 + 5 张卡片一起在这个容器里，整体旋转 -->
-        <!-- 公转/自转都由 JS 的 angle 驱动：容器转 -angle，卡片内层转 +angle，二者恒等抵消，卡片始终正立 -->
-        <div class="ferris-rotate" :style="{ transform: `rotate(${-angle}deg)` }">
+        <!-- 旋转容器：公转走 CSS 动画（合成层托管），滚动/切后台回来不会丢层 -->
+        <div class="ferris-rotate">
           <!-- 摩天轮中心图（底座/背景），当前用半透明粉色圆占位 -->
           <div class="ferris-wheel"></div>
-          <!-- 单张 CP 卡片：用椭圆坐标把中心点放到 ferris-wheel 的 border 上 -->
+          <!-- 固定渲染 5 个卡片节点：保证与容器动画同时启动，自转相位严格抵消 -->
           <div
             class="cp-card"
-            :class="{ 'cp-card-first': index === 0 }"
-            v-for="(item, index) in cpList.slice(0, 5)"
+            :class="{ 'cp-card-first': index === 1, 'is-empty': !cpList[index - 1] }"
+            v-for="index in 5"
             :key="index"
             :style="{
-              left: `calc(50% + ${ellipsePoints[index]?.x ?? 0}%)`,
-              top: `calc(50% + ${ellipsePoints[index]?.y ?? 0}%)`,
+              left: `calc(50% + ${ellipsePoints[index - 1]?.x ?? 0}%)`,
+              top: `calc(50% + ${ellipsePoints[index - 1]?.y ?? 0}%)`,
             }"
           >
             <!-- 卡片内层：反向旋转抵消掉容器角度，保证卡片内容（数字/头像/爱心数）永远正立 -->
-            <div class="card-inner" :style="{ transform: `rotate(${angle}deg)` }">
+            <div class="card-inner">
               <!-- 顶部数字徽章（第 1/2/3/4/5 名，用 CSS 背景图，各自独立类名） -->
-              <div class="card-no" :class="'card-no-' + (index + 1)" alt="" />
+              <div class="card-no" :class="'card-no-' + index" alt="" />
               <!-- 双圆头像（两人 CP，每人各带一个底图，重叠 8px）：左=自己，右=CP -->
               <div class="avatars">
                 <div class="avatar-wrap">
-                  <img class="avatar" :src="item.avatar" alt="" />
+                  <img class="avatar" :src="cpList[index - 1]?.avatar" alt="" />
                 </div>
                 <div class="avatar-wrap">
-                  <img class="avatar" :src="item.cpAvatar || item.reAvatar" alt="" />
+                  <img
+                    class="avatar"
+                    :src="cpList[index - 1]?.cpAvatar || cpList[index - 1]?.reAvatar"
+                    alt=""
+                  />
                 </div>
               </div>
               <!-- 爱心数 + 小爱心图标 -->
-              <div class="love-num">{{ formatNum(item.loveNum) }} <span class="love-icon"></span></div>
+              <div class="love-num">{{ formatNum(cpList[index - 1]?.loveNum || 0) }} <span class="love-icon"></span></div>
             </div>
           </div>
         </div>
@@ -168,19 +171,6 @@ const monthCountdownText = computed(() => formatTime(monthTime.value));
 
 let timer = null;
 
-// 摩天轮角度（度）：容器与卡片内层共用同一角度，保证反向抵消严格同步
-const angle = ref(0);
-let rafId = null;
-let lastTs = 0;
-const DEG_PER_MS = 360 / 30000; // 30s 转一圈
-const spinTick = (ts) => {
-  if (!lastTs) lastTs = ts;
-  const dt = ts - lastTs;
-  lastTs = ts;
-  angle.value = (angle.value + dt * DEG_PER_MS) % 360;
-  rafId = requestAnimationFrame(spinTick);
-};
-
 const tabList = [
   { text: t("cp.rollerCoaster"), value: 1 },
   { text: t("cp.weekRank"), value: 2 },
@@ -252,13 +242,10 @@ onMounted(() => {
     if (weekTime.value > 0) weekTime.value -= 1000;
     if (monthTime.value > 0) monthTime.value -= 1000;
   }, 1000);
-  // 启动摩天轮旋转（JS 驱动，公转/自转共用 angle）
-  rafId = requestAnimationFrame(spinTick);
 });
 
 onUnmounted(() => {
   if (timer) clearInterval(timer);
-  if (rafId) cancelAnimationFrame(rafId);
 });
 </script>
 
@@ -378,7 +365,8 @@ onUnmounted(() => {
         position: relative;
         width: 379px;
         height: 402px;
-        will-change: transform;
+        // 公转：CSS 动画由合成线程托管，长时间滚出视口再滚回来也不会丢图层
+        animation: ferrisSpin 30s linear infinite;
 
         .ferris-wheel {
           position: absolute;
@@ -396,6 +384,11 @@ onUnmounted(() => {
           // 卡片中心落在椭圆 border 上：left/top 由 JS 按百分比给出，这里只做自身居中
           transform: translate(-50%, -50%);
 
+          // 无该名次数据时隐藏内容，但节点仍在，保证自转动画与公转同时启动
+          &.is-empty .card-inner {
+            opacity: 0;
+          }
+
           // 第一名特殊背景
           &.cp-card-first .card-inner {
             background: url("@/assets/activity/newCp/loveBg1.png") center center no-repeat;
@@ -406,9 +399,10 @@ onUnmounted(() => {
             }
           }
 
-          // 卡片内层：反向旋转抵消容器旋转，保持正立（角度由 JS 内联样式驱动）
+          // 卡片内层：反向自转，与容器公转角度严格互补，卡片始终正立
           .card-inner {
-            will-change: transform;
+            // 自转：与 ferrisSpin 同周期、同线性速率、反向，二者恒等抵消
+            animation: ferrisCounterSpin 30s linear infinite;
             width: 137px;
             height: 144px;
             background: url("@/assets/activity/newCp/loveBg.png") center center no-repeat;
@@ -581,6 +575,26 @@ onUnmounted(() => {
   .content {
     position: relative;
     z-index: 3;
+  }
+}
+
+// 公转：容器整体旋转
+@keyframes ferrisSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+// 自转：卡片反向旋转，与公转严格抵消，内容始终正立
+@keyframes ferrisCounterSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 </style>
