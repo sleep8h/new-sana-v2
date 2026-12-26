@@ -15,6 +15,7 @@ declare module 'vue' {
     CountDownBirthday: typeof import('./components/countDown/CountDownBirthday.vue')['default']
     CountDownBox: typeof import('./components/countDown/CountDownBox.vue')['default']
     CountDownBoxEidAlAdha: typeof import('./components/countDown/CountDownBoxEidAlAdha.vue')['default']
+    CountDownBoxNewYear: typeof import('./components/countDown/CountDownBoxNewYear.vue')['default']
     CountDownBoxRamadan: typeof import('./components/countDown/CountDownBoxRamadan.vue')['default']
     CountDownCp: typeof import('./components/countDown/CountDownCp.vue')['default']
     CountDownDragon: typeof import('./components/countDown/CountDownDragon.vue')['default']

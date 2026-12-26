@@ -1,0 +1,1000 @@
+<!-- 新年签到 -->
+<template>
+  <div class="sign">
+    <!-- 钻石奖池 -->
+    <div class="pool">
+      <div class="title">
+        <span>{{ $t("newYear.diamondPool") }}</span>
+      </div>
+      <div class="text">{{ $t("newYear.shareConditionDays") }}</div>
+      <div class="number" :data-text="signModule.poolTotalGold">{{ signModule.poolTotalGold }}</div>
+      <div class="tip">{{ $t("newYear.initialPoolAmount") }}</div>
+      <div class="info">
+        <div class="avatar">
+          <img :src="signModule.avatar" alt="" />
+        </div>
+        <div class="name">{{ signModule.nick }}</div>
+        <div
+          :class="[
+            { 'breathing-button': !signModule.todaySigned, 'btn-signed': signModule.todaySigned },
+            'btn-sign-in',
+          ]"
+          @click="signButton"
+        >
+          {{ !signModule.todaySigned ? $t("newYear.signIn") : $t("newYear.signedInToday") }}
+        </div>
+      </div>
+    </div>
+    <!-- 累计签到奖励 -->
+    <div class="rewards">
+      <div class="title">
+        <span>{{ $t("newYear.cumulativeRewards") }}</span>
+      </div>
+      <div class="text">
+        {{ $t("newYear.progressStatus", { number1: signModule.totalSignDays, number2: signModule.needDaysTo25 }) }}
+      </div>
+      <div class="sign-in-days">
+        {{ $t("newYear.totalSignInDays", { day: signModule.totalSignDays }) }}
+      </div>
+      <div class="list">
+        <!-- 状态：0不可领取 1未领取 2已领取 -->
+        <div class="item" :data-date="item.day" v-for="(item, index) in signModule.rewardStatusList" :key="index">
+          <div class="content">
+            <div class="day">
+              <span>{{ $t("newYear.dayReward", { x: item.day }) }}</span>
+            </div>
+            <div class="is-check" v-if="item.status === 2">
+              <img src="@/assets/activity/newYear/received_icon.png" alt="" />
+            </div>
+            <div class="reward-img">
+              <img :src="item.rewardUrl" alt="" />
+            </div>
+            <sanaAutoText class="reward-name" :key="new Date().getTime()">
+              <span>{{ `${item.rewardName}*${item.rewardNum}` }}</span>
+            </sanaAutoText>
+          </div>
+          <div
+            :class="[
+              { status3: item.status === 0 },
+              { status2: item.status === 1 },
+              { status1: item.status === 2 },
+              'btn-received',
+            ]"
+            @click="addUpSign(item)"
+          >
+            <span>{{ $t("newYear.received") }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- 签到日历 -->
+    <div class="calendar">
+      <div class="calendar-rule" @click="reSignRuleShow = true">
+        <span>{{ $t("newYear.reSignRules") }}</span>
+      </div>
+      <div class="title">
+        <span>{{ $t("newYear.calendar") }}</span>
+      </div>
+      <div class="list">
+        <div
+          class="item"
+          @click="calendarSgin(item)"
+          :class="'item' + item.status"
+          v-for="(item, index) in signModule.signList"
+          :key="index"
+        >
+          <div class="date" :class="'date-' + item.index"></div>
+          <img class="reward" src="@/assets/activity/newYear/sign_gift.png" alt="" />
+          <img class="is-check" v-if="item.signed" src="@/assets/activity/newYear/received_icon.png" alt="" />
+          <div class="re-sign" v-if="item.canFill">
+            <span>{{ $t("newYear.makeUpSignIn") }}</span>
+          </div>
+          <div class="sun ani-rotate" v-if="item.status === 1 || item.status === 2"></div>
+        </div>
+      </div>
+    </div>
+    <!-- 补签规则 -->
+    <reSignRuleToast v-model:isShow="reSignRuleShow" @close="reSignRuleShow = false" />
+    <!-- 累计签到奖励 -->
+    <signRewardToast
+      v-model:isShow="signRewardShow"
+      @close="signRewardShow = false"
+      :list="signRewardList"
+      :title="$t('newYear.reSignRewardTitle')"
+    />
+    <!-- 补签确认弹窗 -->
+    <backSignatureConfirm
+      :canFillIndex="canFillIndex"
+      v-model:isShow="backSignatureConfirmShow"
+      @close="backSignatureConfirmShow = false"
+      @confirm="backSignConfirm"
+    />
+    <!-- 补签成功弹窗 -->
+    <backSignatureSuccess
+      :canFillIndex="canFillIndex"
+      v-model:isShow="backSignatureSuccessShow"
+      @close="backSignatureSuccessShow = false"
+    />
+    <!-- 补签失败弹窗 -->
+    <backSignatureRecharge
+      v-model:isShow="backSignatureRechargeShow"
+      @close="backSignatureRechargeShow = false"
+      @confirm="confirmRecharge"
+    />
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted, nextTick, onUnmounted } from "vue";
+import { useI18n } from "vue-i18n";
+import { showToast } from "vant";
+import { Swiper, SwiperSlide } from "swiper/vue";
+import "swiper/swiper-bundle.css";
+import { get, postFormData } from "@/utils/http.js";
+import { useMainStore } from "@/pinia/index.js";
+import img from "@/assets/activity/newYear/reward.png";
+// 补签规则弹窗
+import reSignRuleToast from "@/views/activity/newYear/components/reSignRuleToast.vue";
+// 累计签到奖励弹窗
+import signRewardToast from "@/views/activity/newYear/components/signRewardToast.vue";
+// 补签确认弹窗
+import backSignatureConfirm from "@/views/activity/newYear/components/backSignatureConfirm.vue";
+// 补签成功弹窗
+import backSignatureSuccess from "@/views/activity/newYear/components/backSignatureSuccess.vue";
+// 补签失败弹窗
+import backSignatureRecharge from "@/views/activity/newYear/components/backSignatureRecharge.vue";
+// 定义emit
+const emit = defineEmits(["timeChange"]);
+
+const { t } = useI18n();
+const store = useMainStore();
+// 新年活动签到总天数（斋月为 25 天，新年改为 15 天）
+const TOTAL_SIGN_DAYS = 15;
+const signList = ref([]);
+const curTab = ref(1);
+const signRewardOriginList = ref([]);
+const signRewardList = ref([]);
+// 记录补签索引
+const canFillIndex = ref(null);
+const scrollToDayId = ref(null);
+const signModule = ref({});
+const reSignRuleShow = ref(false);
+const signRewardShow = ref(false);
+const backSignatureConfirmShow = ref(false);
+const backSignatureSuccessShow = ref(false);
+const backSignatureRechargeShow = ref(false);
+
+// 累计签到奖励滚动到指定天数
+const scrollToDay = () => {
+  clearTimeout(scrollToDayId.value);
+  scrollToDayId.value = null;
+  scrollToDayId.value = setTimeout(() => {
+    const dayOrigin = signModule.value.totalSignDays;
+    if (dayOrigin <= signModule.value.rewardStatusList[0].day) {
+      return false;
+    }
+    const day = findFirstValidReward(signModule.value.rewardStatusList, dayOrigin);
+    const container = document.querySelector(".list");
+    const targetElement = document.querySelector(`[data-date="${day}"]`);
+    if (container && targetElement) {
+      // 3. 计算滚动位置（居中显示）
+      const containerWidth = container.clientWidth;
+      const targetWidth = targetElement.offsetWidth;
+      const targetLeft = targetElement.offsetLeft;
+
+      // 公式：元素左侧位置 - (容器宽度/2 - 元素宽度/2)
+      const scrollLeft = targetLeft - (containerWidth / 2 - targetWidth / 2) + targetWidth;
+      // 4. 触发滚动
+      container.scrollTo({
+        left: scrollLeft - 3,
+        behavior: "smooth",
+      });
+    }
+  }, 1000);
+};
+
+function findFirstValidReward(rewards, targetDay) {
+  let left = 0,
+    right = rewards.length - 1;
+
+  while (left <= right) {
+    const mid = Math.floor((left + right) / 2);
+    if (rewards[mid].day <= targetDay) {
+      left = mid + 1;
+    } else {
+      right = mid - 1;
+    }
+  }
+
+  if (right >= 0) {
+    const nextIndex = right + 1;
+    if (rewards[right].day <= targetDay && (nextIndex >= rewards.length || rewards[nextIndex].day > targetDay)) {
+      return rewards[right].day;
+    }
+  }
+  return TOTAL_SIGN_DAYS; // 未找到
+}
+
+// 获取活动数据
+const getActivityNewYear2026List = async () => {
+  try {
+    const res = await postFormData("/h5doings/activity/ramadan2026/list", {
+      uid: store.uid,
+      ticket: store.ticket,
+      language: store.language,
+    });
+    if (res && res.code === 200) {
+      console.log(res, "res");
+      // rewardStatusList.value = res.data.signModule.rewardStatusList;
+      signModule.value = res.data.signModule;
+      signList.value = res.data.signModule.signList;
+    } else {
+      showToast(res.message);
+    }
+  } catch (error) {
+    console.error("Error fetching anchor info:", error);
+  }
+};
+
+const getNewYear2026RankRewards = async () => {
+  try {
+    const res = await get("/h5doings/activity/ramadan2026/rankRewards", {
+      uid: store.uid,
+      groupType: 1,
+      ticket: store.ticket,
+      language: store.language,
+    });
+    if (res && res.code === 200) {
+      const obj = res.data;
+      const values = Object.values(obj);
+      values.forEach((item) => {
+        signRewardOriginList.value.push(...item);
+      });
+    } else {
+      showToast(res.message);
+    }
+  } catch (error) {
+    console.error("Error fetching anchor info:", error);
+  }
+};
+
+// 签到&补签
+const getNewYear2026Pay = async (type, index, flag = false) => {
+  try {
+    const res = await postFormData("/h5doings/activity/ramadan2026/pay", {
+      uid: store.uid,
+      type: type,
+      index: index,
+      ticket: store.ticket,
+      language: store.language,
+    });
+    if (res && res.code === 2103) {
+      // 提示充值
+      backSignatureRechargeShow.value = true;
+    }
+    if (res && res.code === 200) {
+      console.log(res, "res");
+      // 补签的成功的弹窗
+      if (type === 1 && flag) {
+        backSignatureSuccessShow.value = true;
+      } else if (type === 1 && !flag) {
+        // 正常签到成功的弹窗
+        // 签到成功，奖励已发放！
+        showToast(t("newYear.signSuccess"));
+      }
+      if (type === 2) {
+        signRewardList.value = res.data.map((item) => {
+          const arr = signRewardOriginList.value.find((items) => items.rewardRefId === item.giftId) || {};
+          console.log(arr, "arr");
+          return {
+            ...item,
+            ...arr,
+          };
+        });
+        console.log(signRewardList.value, "signRewardList");
+        signRewardShow.value = true;
+      }
+      getActivityNewYear2026List();
+      getNewYear2026RankRewards();
+    } else {
+      showToast(res.message);
+    }
+  } catch (error) {
+    console.error("Error fetching anchor info:", error);
+  }
+};
+
+// 日历上点击签到
+const calendarSgin = (item) => {
+  console.log(item, item.index, "点击日历上的签到");
+  // 点击未到签到的天数  点击已签到的天数 点击不可补签的天数
+  if (item.status === 0 || item.status === 2 || item.status === 4) {
+    return;
+  }
+  // 点击今天签到的天数
+  if (item.status === 1) {
+    getNewYear2026Pay(1, item.index);
+    return;
+  }
+  // 点击可以补签的天数
+  if (item.status === 3) {
+    // 弹出补签弹窗
+    canFillIndex.value = item.index;
+    backSignatureConfirmShow.value = true;
+  }
+};
+
+// 补签弹窗点击确认
+const backSignConfirm = () => {
+  backSignatureConfirmShow.value = false;
+  getNewYear2026Pay(1, canFillIndex.value, true);
+};
+
+// 点击签到按钮签到
+const signButton = () => {
+  if (signModule.todaySigned) return;
+  getNewYear2026Pay(1, signModule.value.todayIndex);
+};
+
+// 点击累计签到
+const addUpSign = (item) => {
+  if (item.status !== 1) return;
+  getNewYear2026Pay(2);
+};
+
+// 点击确认充值
+const confirmRecharge = () => {
+  backSignatureRechargeShow.value = false;
+  getRechargePage();
+};
+
+// 去充值
+const getRechargePage = () => {
+  if (store.platform == "ios") {
+    WKWebViewJavascriptBridge.callHandler("goto", { page: "1" });
+  } else if (store.platform == "android") {
+    console.log("jsBridge- to -andriod");
+    WebViewJavascriptBridge.goto("{'page':'1','uid':''}", null);
+  } else {
+    console.log("充值");
+  }
+};
+
+onMounted(async () => {
+  getActivityNewYear2026List();
+  getNewYear2026RankRewards();
+  await scrollToDay();
+});
+
+onUnmounted(() => {
+  clearTimeout(scrollToDayId.value);
+  scrollToDayId.value = null;
+});
+</script>
+
+<style lang="scss" scoped>
+.sign {
+  width: 100%;
+  height: 1503px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  .pool {
+    margin-top: 20px;
+    margin-bottom: 82px;
+    width: 368px;
+    height: 486px;
+    flex-shrink: 0;
+    background: url("@/assets/activity/newYear/bg_sign.png") no-repeat center center;
+    background-size: 100% 100%;
+    position: relative;
+    .title {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 226px;
+      height: 46px;
+      background: url("@/assets/activity/newYear/bg_sign_title.png") no-repeat center center;
+      background-size: 100% 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      > span {
+        font-family:
+          PingFangSC,
+          PingFang SC;
+        font-weight: bold;
+        font-size: 18px;
+        line-height: 23px;
+        background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+    }
+    .text {
+      width: 345px;
+      height: 79px;
+      background: url("@/assets/activity/newYear/bg_sign_text.png") no-repeat center center;
+      background-size: 100% 100%;
+      margin: 37px auto 255px;
+      box-sizing: border-box;
+      padding: 0px 13px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family:
+        PingFangSC,
+        PingFang SC;
+      font-size: 15px;
+      font-weight: bold;
+      color: #ffffff;
+      line-height: 18px;
+      text-align: center;
+    }
+    .number {
+      position: absolute;
+      top: 205px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      height: 77px;
+      text-align: center;
+      font-family: D-DIN, D-DIN;
+      font-weight: bold;
+      font-size: 68px;
+      line-height: 74px;
+      &::before {
+        content: attr(data-text);
+        position: absolute;
+        top: 0;
+        background: linear-gradient(180deg, #fcff8c 0%, #fbf524 46%, #fda70c 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        z-index: 2;
+      }
+      &::after {
+        content: attr(data-text);
+        position: absolute;
+        z-index: 1;
+        top: 3px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: transparent;
+        text-shadow: 0px 2px 0px #452a00;
+      }
+    }
+    .tip {
+      width: 337px;
+      height: 83px;
+      box-sizing: border-box;
+      padding: 8px 9px;
+      font-family:
+        PingFangSC,
+        PingFang SC;
+      font-size: 13px;
+      font-weight: bold;
+      color: #ffffff;
+      line-height: 15px;
+      text-align: start;
+      background: url("@/assets/activity/newYear/bg_sign_tip.png") no-repeat center center;
+      background-size: 100% 100%;
+    }
+    .info {
+      position: absolute;
+      top: 486px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 345px;
+      height: 79px;
+      background: url("@/assets/activity/newYear/bg_sign_info.png") no-repeat center center;
+      background-size: 100% 100%;
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      box-sizing: border-box;
+      padding-top: 12px;
+      padding-bottom: 12px;
+      padding-inline-end: 7px;
+      padding-inline-start: 30px;
+      .avatar {
+        width: 53px;
+        height: 53px;
+        border-radius: 50%;
+        overflow: hidden;
+        > img {
+          width: 53px;
+          height: auto;
+        }
+      }
+      .name {
+        flex: 1;
+        margin: 0 10px;
+        font-family:
+          PingFangSC,
+          PingFang SC;
+        font-size: 18px;
+        color: #ffffff;
+        line-height: 20px;
+        text-align: start;
+      }
+      .btn-sign-in {
+        width: 120px;
+        height: 54px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: url("@/assets/activity/newYear/btn_sign.png") no-repeat top center;
+        background-size: 100% 100%;
+        font-family:
+          PingFangSC,
+          PingFang SC;
+        font-weight: bold;
+        font-size: 18px;
+        color: #ffffff;
+        line-height: 20px;
+      }
+      .btn-signed {
+        width: 153px;
+        font-size: 16px;
+        background: url("@/assets/activity/newYear/btn_sign_no.png") no-repeat top center;
+        background-size: 100% 100%;
+      }
+    }
+  }
+  .rewards {
+    width: 360px;
+    height: 510px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    background: url("@/assets/activity/newYear/bg_sign_rewards.png") no-repeat bottom center;
+    background-size: 100% 100%;
+    position: relative;
+    .title {
+      position: absolute;
+      width: 226px;
+      height: 46px;
+      top: 32px;
+      left: 67px;
+      right: 67px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: url("@/assets/activity/newYear/bg_sign_rewards_title.png") no-repeat bottom center;
+      background-size: 100% 100%;
+      > span {
+        font-family:
+          PingFangSC,
+          PingFang SC;
+        font-weight: bold;
+        font-size: 18px;
+        line-height: 20px;
+        text-align: center;
+        background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+    }
+    .text {
+      width: 300px;
+      height: 90px;
+      margin-top: 84px;
+      margin-bottom: 27px;
+      font-family:
+        PingFangSC,
+        PingFang SC;
+      font-weight: bold;
+      font-size: 15px;
+      color: #000000;
+      line-height: 20px;
+      text-align: center;
+      font-style: normal;
+      overflow-y: auto;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    .sign-in-days {
+      margin-bottom: 15px;
+      width: 235px;
+      height: 34px;
+      border-radius: 44px;
+      box-sizing: border-box;
+      padding: 7px 13px;
+      font-family:
+        PingFangSC,
+        PingFang SC;
+      font-size: 14px;
+      color: #ffffff;
+      line-height: 20px;
+      text-align: center;
+      background: linear-gradient(90deg, #cb6cff 0%, #1393ba 100%);
+      border: 2px solid #ffffff;
+    }
+    .list {
+      width: 326px;
+      margin-left: 17px;
+      margin-right: 17px;
+      margin-top: 25px;
+      overflow-y: auto;
+      height: 144px;
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      .item {
+        width: 93px;
+        height: 144px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: center;
+        margin-inline-end: 9px;
+        .content {
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-start;
+          align-items: center;
+          position: relative;
+          margin: 7px auto 23px;
+          width: 93px;
+          height: 92px;
+          background: url("@/assets/activity/newYear/bg_rewards_item.png") no-repeat center center;
+          background-size: 100% 100%;
+          .day {
+            position: absolute;
+            width: 55px;
+            height: 22px;
+            text-align: center;
+            top: -7px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, #cb6cff 0%, #1393ba 100%);
+            border: 2px solid #ffffff;
+            border-radius: 44px;
+            font-family:
+              PingFangSC,
+              PingFang SC;
+            font-weight: bold;
+            font-size: 12px;
+            line-height: 14px;
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            > span {
+              background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+              -webkit-background-clip: text;
+              background-clip: text;
+              color: transparent;
+              filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+            }
+          }
+          .is-check {
+            position: absolute;
+            top: 2px;
+            right: 0;
+            width: 20px;
+            height: 20px;
+            > img {
+              width: 20px;
+            }
+          }
+          .reward-img {
+            width: 86px;
+            height: 69px;
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            > img {
+              max-width: 86px;
+              max-height: 69px;
+              width: auto;
+              height: auto;
+              object-fit: contain;
+            }
+          }
+          .reward-name {
+            position: absolute;
+            width: 59px;
+            height: 22px;
+            text-align: center;
+            bottom: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, #cb6cff 0%, #1393ba 100%);
+            border: 2px solid #ffffff;
+            border-radius: 44px;
+            font-family:
+              PingFangSC,
+              PingFang SC;
+            font-weight: bold;
+            font-size: 12px;
+            line-height: 14px;
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            > span {
+              > span {
+                background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+                filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+              }
+            }
+          }
+        }
+        .btn-received {
+          width: 59px;
+          height: 22px;
+          font-family:
+            PingFangSC,
+            PingFang SC;
+          font-weight: bold;
+          font-size: 12px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          box-sizing: border-box;
+          padding-bottom: 2px;
+          line-height: 14px;
+          text-align: center;
+          > span {
+            background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+          }
+        }
+        .status1 {
+          background: url("@/assets/activity/newYear/btn_sign_received.png") no-repeat center center;
+          background-size: 100% 100%;
+        }
+        .status2 {
+          background: url("@/assets/activity/newYear/btn_sign_receive.png") no-repeat center center;
+          background-size: 100% 100%;
+        }
+        .status3 {
+          background: url("@/assets/activity/newYear/bg_sign_not_reach.png") no-repeat center center;
+          background-size: 100% 100%;
+          opacity: 0.8;
+        }
+      }
+    }
+  }
+  .calendar {
+    margin-top: -78px;
+    width: 100%;
+    height: 490px;
+    box-sizing: border-box;
+    padding-top: 222px;
+    background: url("@/assets/activity/newYear/bg_calendar.png") no-repeat center center;
+    background-size: 449px 490px;
+    position: relative;
+    > .title {
+      position: absolute;
+      top: 146px;
+      left: 0;
+      width: 100%;
+      height: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      > span {
+        font-family:
+          PingFangSC,
+          PingFang SC;
+        font-weight: bold;
+        font-size: 18px;
+        line-height: 20px;
+        background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+      }
+    }
+    .calendar-rule {
+      position: absolute;
+      width: 137px;
+      height: 58px;
+      top: 75px;
+      right: -26px;
+      background: url("@/assets/activity/newYear/bg_re_sign_rules.png") no-repeat center center;
+      background-size: 100% 100%;
+      font-family:
+        PingFangSC,
+        PingFang SC;
+      font-weight: bold;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      box-sizing: border-box;
+      padding-bottom: 5px;
+      > span {
+        font-size: 15px;
+        line-height: 15px;
+        background: linear-gradient(90deg, #f0c2ff 0%, #c619ff 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+      }
+    }
+    .list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      align-items: flex-start;
+      width: 320px;
+      height: 200px;
+      overflow-y: auto;
+      gap: 10px 4px;
+      .item {
+        width: 60px;
+        height: 60px;
+        position: relative;
+        .date {
+          position: absolute;
+          z-index: 5;
+          top: 0;
+          left: 0;
+          width: 12px;
+          height: 12px;
+          background-repeat: no-repeat;
+          background-position: center;
+          background-size: 100% 100%;
+          &.date-1 {
+            background-image: url("@/assets/activity/newYear/date_1.png");
+          }
+          &.date-2 {
+            background-image: url("@/assets/activity/newYear/date_2.png");
+          }
+          &.date-3 {
+            background-image: url("@/assets/activity/newYear/date_3.png");
+          }
+          &.date-4 {
+            background-image: url("@/assets/activity/newYear/date_4.png");
+          }
+          &.date-5 {
+            background-image: url("@/assets/activity/newYear/date_5.png");
+          }
+          &.date-6 {
+            background-image: url("@/assets/activity/newYear/date_6.png");
+          }
+          &.date-7 {
+            background-image: url("@/assets/activity/newYear/date_7.png");
+          }
+          &.date-8 {
+            background-image: url("@/assets/activity/newYear/date_8.png");
+          }
+          &.date-9 {
+            background-image: url("@/assets/activity/newYear/date_9.png");
+          }
+          &.date-10 {
+            background-image: url("@/assets/activity/newYear/date_10.png");
+          }
+          &.date-11 {
+            width: 14px;
+            background-image: url("@/assets/activity/newYear/date_11.png");
+          }
+          &.date-12 {
+            width: 16px;
+            background-image: url("@/assets/activity/newYear/date_12.png");
+          }
+          &.date-13 {
+            width: 16px;
+            background-image: url("@/assets/activity/newYear/date_13.png");
+          }
+          &.date-14 {
+            width: 16px;
+            background-image: url("@/assets/activity/newYear/date_14.png");
+          }
+          &.date-15 {
+            width: 16px;
+            background-image: url("@/assets/activity/newYear/date_15.png");
+          }
+        }
+        .reward {
+          width: 55px;
+          height: 44px;
+          position: absolute;
+          z-index: 3;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+        }
+        .is-check {
+          width: 10px;
+          height: 10px;
+          position: absolute;
+          z-index: 4;
+          top: 3px;
+          right: 2px;
+          > img {
+            width: 10px;
+          }
+        }
+        .re-sign {
+          position: absolute;
+          z-index: 3;
+          bottom: 1px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 50px;
+          font-family:
+            PingFangSC,
+            PingFang SC;
+          font-weight: bold;
+          font-size: 10px;
+          height: 15px;
+          line-height: 15px;
+          text-align: center;
+          white-space: nowrap;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          background: linear-gradient(90deg, #cb6cff 0%, #1393ba 100%);
+          border: 1px solid #ffffff;
+          border-radius: 44px;
+          > span {
+            font-size: 10px;
+            line-height: 15px;
+            background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+          }
+        }
+        .sun {
+          width: 50px;
+          height: 50px;
+          background: url("@/assets/activity/newYear/bg_sun.png") no-repeat center center;
+          background-size: 100% 100%;
+          position: absolute;
+          z-index: 1;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+        }
+      }
+      .item0 {
+        background: url("@/assets/activity/newYear/bg_sign0.png") no-repeat center center;
+        background-size: 100% 100%;
+      }
+      .item1 {
+        background: url("@/assets/activity/newYear/bg_sign1.png") no-repeat center center;
+        background-size: 100% 100%;
+      }
+      .item2 {
+        background: url("@/assets/activity/newYear/bg_sign2.png") no-repeat center center;
+        background-size: 100% 100%;
+      }
+      .item3 {
+        background: url("@/assets/activity/newYear/bg_sign3.png") no-repeat center center;
+        background-size: 100% 100%;
+      }
+      .item4 {
+        background: url("@/assets/activity/newYear/bg_sign4.png") no-repeat center center;
+        background-size: 100% 100%;
+      }
+    }
+  }
+  .pool,
+  .rewards,
+  .calendar {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+  }
+}
+</style>

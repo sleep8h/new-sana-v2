@@ -7,7 +7,8 @@ const routes = [
     // component: () => import('../views/home/index.vue')
     // component: () => import("../views/activity/celebrityGifts/index.vue"),
     // component: () => import("../views/activity/dragonsWealth/index.vue"),
-    component: () => import("../views/activity/newCp/index.vue"),
+    // component: () => import("../views/activity/newCp/index.vue"),
+    component: () => import("../views/activity/newYear/index.vue"),
   },
   {
     path: "/:pathMatch(.*)*",
@@ -90,6 +91,12 @@ const routes = [
     path: "/activity/ramadan/index",
     name: "ActivityRamadanIndex",
     component: () => import("../views/activity/ramadan/index.vue"),
+  },
+  // 新年活动
+  {
+    path: "/activity/newYear/index",
+    name: "ActivityNewYearIndex",
+    component: () => import("../views/activity/newYear/index.vue"),
   },
   // 巨龙的财富
   {
