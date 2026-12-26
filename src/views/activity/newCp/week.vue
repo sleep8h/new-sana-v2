@@ -42,7 +42,9 @@
           <!-- 中间深玫红爱心数字块 -->
           <div class="love-block">
             <span class="heart-icon"></span>
-            <span class="love-num">{{ formatNum(item.loveNum) }}</span>
+            <span class="love-num" :class="{ 'is-long': formatNum(item.loveNum).length > 5 }">{{
+              formatNum(item.loveNum)
+            }}</span>
           </div>
           <!-- 右头像 + 用户名 -->
           <div class="user user-right">
@@ -73,7 +75,9 @@
       </div>
       <div class="love-block">
         <span class="heart-icon"></span>
-        <span class="love-num">{{ formatNum(selfRank.loveNum) }}</span>
+        <span class="love-num" :class="{ 'is-long': formatNum(selfRank.loveNum).length > 5 }">{{
+          formatNum(selfRank.loveNum)
+        }}</span>
       </div>
       <div class="user user-right">
         <div class="avatar-wrap">
@@ -391,8 +395,9 @@ onMounted(fetchRank);
           height: 23px;
           background: url("@/assets/activity/newCp/loveIcon1.png") center center no-repeat;
           background-size: 100% 100%;
-          margin-inline-start: 20px;
-          margin-inline-end: 8px;
+          // 收紧留白，避免长数值（如 16.47M）末尾被右侧头像遮挡
+          margin-inline-start: 18px;
+          margin-inline-end: 5px;
         }
         .love-num {
           font-family: Inter, sans-serif;
@@ -404,6 +409,11 @@ onMounted(fetchRank);
           background-clip: text;
           -webkit-text-fill-color: transparent;
           transform: translateY(-2px);
+          // 长数值缩小字号，保证完整显示在头像左侧
+          &.is-long {
+            font-size: 16px;
+            letter-spacing: -0.5px;
+          }
         }
       }
     }
@@ -530,6 +540,9 @@ onMounted(fetchRank);
       gap: 8px;
       width: 160px;
       height: 38px;
+      // 右侧留白让内容整体左移，避免长数值末尾被右侧头像遮挡
+      padding-right: 18px;
+      box-sizing: border-box;
       background: url("@/assets/activity/newCp/weekNumberBg.png") center center no-repeat;
       background-size: 100% 100%;
       direction: ltr;
@@ -549,6 +562,11 @@ onMounted(fetchRank);
         background-clip: text;
         -webkit-text-fill-color: transparent;
         transform: translateY(-2px);
+        // 长数值缩小字号，保证完整显示在头像左侧
+        &.is-long {
+          font-size: 16px;
+          letter-spacing: -0.5px;
+        }
       }
     }
   }

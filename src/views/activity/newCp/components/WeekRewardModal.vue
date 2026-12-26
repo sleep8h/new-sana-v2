@@ -1,8 +1,8 @@
 <!-- 周榜奖励弹窗（周榜奖励配置，groupType=3） -->
 <template>
   <div class="modal-mask" @click.self="$emit('close')">
-    <!-- 无独立关闭按钮：点击弹窗任意位置关闭 -->
-    <div class="reward-modal" @click="$emit('close')">
+    <!-- 只有点击遮罩关闭，点击弹窗内容不关闭 -->
+    <div class="reward-modal">
       <!-- 标题：周榜奖励 -->
       <div class="modal-title">{{ t("cp.weekReward") }}</div>
       <div class="modal-body">
@@ -48,7 +48,7 @@
               <sanaAutoText class="reward-name">
                 <span>
                   {{
-                    `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}`
+                    `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}*2`
                   }}</span
                 >
               </sanaAutoText>
@@ -68,7 +68,7 @@
               <sanaAutoText class="reward-name">
                 <span>
                   {{
-                    `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}`
+                    `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}*2`
                   }}</span
                 >
               </sanaAutoText>

@@ -1,8 +1,8 @@
 <!-- 月榜奖励弹窗（月榜奖励配置，groupType=4），样式与周榜奖励弹窗一致 -->
 <template>
   <div class="modal-mask" @click.self="$emit('close')">
-    <!-- 无独立关闭按钮：点击弹窗任意位置关闭 -->
-    <div class="reward-modal" @click="$emit('close')">
+    <!-- 只有点击遮罩关闭，点击弹窗内容不关闭 -->
+    <div class="reward-modal">
       <!-- 标题 -->
       <div class="modal-title">{{ t("cp.monthReward") }}</div>
       <div class="modal-body">
@@ -29,54 +29,42 @@
         </div>
 
         <template v-else>
-        <!-- 按名次分组展示（rankRewardsV2 返回 Map<名次, PrizeVO[]>） -->
-        <div class="reward-group" v-for="group in groups" :key="group.lv">
-          <img class="group-title-img" :src="group.img" :alt="group.label" />
+          <!-- 按名次分组展示（rankRewardsV2 返回 Map<名次, PrizeVO[]>） -->
+          <div class="reward-group" v-for="group in groups" :key="group.lv">
+            <img class="group-title-img" :src="group.img" :alt="group.label" />
 
-          <!-- 第一排：前两个奖励（左窄右宽） -->
-          <div class="reward-row row-top" v-if="group.top.length">
-            <div
-              class="reward-item"
-              v-for="(item, i) in group.top"
-              :key="'t' + i"
-            >
-              <div class="reward-thumb">
-                <img :src="item.rewardUrl || item.url" alt="" />
+            <!-- 第一排：前两个奖励（左窄右宽） -->
+            <div class="reward-row row-top" v-if="group.top.length">
+              <div class="reward-item" v-for="(item, i) in group.top" :key="'t' + i">
+                <div class="reward-thumb">
+                  <img :src="item.rewardUrl || item.url" alt="" />
+                </div>
+                <sanaAutoText class="reward-name">
+                  <span>
+                    {{ `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}*2` }}</span
+                  >
+                </sanaAutoText>
               </div>
-              <sanaAutoText class="reward-name">
-                <span>
-                  {{
-                    `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}`
-                  }}</span
-                >
-              </sanaAutoText>
+            </div>
+
+            <!-- 第二排：剩余奖励等分 -->
+            <div class="reward-row row-rest" v-if="group.rest.length">
+              <div class="reward-item" v-for="(item, i) in group.rest" :key="'r' + i">
+                <div class="reward-thumb">
+                  <img :src="item.rewardUrl || item.url" alt="" />
+                </div>
+                <sanaAutoText class="reward-name">
+                  <span>
+                    {{ `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}*2` }}</span
+                  >
+                </sanaAutoText>
+              </div>
             </div>
           </div>
 
-          <!-- 第二排：剩余奖励等分 -->
-          <div class="reward-row row-rest" v-if="group.rest.length">
-            <div
-              class="reward-item"
-              v-for="(item, i) in group.rest"
-              :key="'r' + i"
-            >
-              <div class="reward-thumb">
-                <img :src="item.rewardUrl || item.url" alt="" />
-              </div>
-              <sanaAutoText class="reward-name">
-                <span>
-                  {{
-                    `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}`
-                  }}</span
-                >
-              </sanaAutoText>
-            </div>
+          <div class="empty" v-if="groups.length === 0">
+            {{ t("cp.noReward") }}
           </div>
-        </div>
-
-        <div class="empty" v-if="groups.length === 0">
-          {{ t("cp.noReward") }}
-        </div>
         </template>
       </div>
     </div>
@@ -110,9 +98,7 @@ const loading = ref(true);
 // 转成按名次升序的分组数组：TOP1-3 各一组，4 名及以后奖励相同，合并为一组（TOP4-10）
 // 每组前两个奖励放第一排，其余放第二排
 const groups = computed(() => {
-  const entries = Object.entries(rewardMap.value || {}).sort(
-    (a, b) => Number(a[0]) - Number(b[0]),
-  );
+  const entries = Object.entries(rewardMap.value || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
   // 兼容后端 key 从 0 开始的情况：key=0 即第一名，标签展示为 TOP1
   const offset = entries.length && Number(entries[0][0]) === 0 ? 1 : 0;
   const list = entries.map(([lv, rewards]) => ({
@@ -139,8 +125,7 @@ const groups = computed(() => {
     const sample = merged.find((g) => g.rewards.length) || first;
     result.push({
       lv: `${first.lv}-${last.lv}`,
-      label:
-        merged.length === 1 ? `TOP${first.lv}` : `TOP${first.lv}-${last.lv}`,
+      label: merged.length === 1 ? `TOP${first.lv}` : `TOP${first.lv}-${last.lv}`,
       img: top4Img,
       top: sample.rewards.slice(0, 2),
       // 月榜奖励固定两行两个：第二行最多取 2 个
@@ -187,8 +172,7 @@ onMounted(fetchData);
     width: 361px;
     height: 645px;
     // 弹窗外框：底部玫瑰、顶部蝴蝶结花边
-    background: url("@/assets/activity/newCp/weeklyRewardBg.png") center center
-      no-repeat;
+    background: url("@/assets/activity/newCp/weeklyRewardBg.png") center center no-repeat;
     background-size: 100% 100%;
     .modal-title {
       position: absolute;
@@ -248,8 +232,7 @@ onMounted(fetchData);
             border: 3px solid transparent;
             background:
               linear-gradient(180deg, #dc4080 0%, #ffcbdf 100%) padding-box,
-              linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
-                border-box;
+              linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%) border-box;
             width: 100%;
             height: 103px;
             box-sizing: border-box;

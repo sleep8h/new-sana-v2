@@ -88,7 +88,7 @@ const onChoose = async (item) => {
   if (selecting.value) return;
   selecting.value = true;
   try {
-    const res = await api.select(store, item.uid);
+    const res = await api.select(store, item.uid, item.cpUid);
     if (res?.code === 200) {
       showToast(t("cp.selected"));
       emit("selected", item);

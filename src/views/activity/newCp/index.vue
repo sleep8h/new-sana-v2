@@ -13,8 +13,10 @@
 
     <!-- 头部 -->
     <div class="bg-top">
-      <!-- 规则按钮 -->
-      <div class="rule-btn" @click="onRule">{{ t("cp.rule") }}</div>
+      <!-- 规则按钮：pt 文案较长，单独用 13px 单行显示 -->
+      <div class="rule-btn" :class="'lang-' + store.language" @click="onRule">
+        {{ t("cp.rule") }}
+      </div>
       <!-- 签到入口按钮（打开签到弹窗） -->
       <div class="sign-entry" @click="showSign = true"></div>
       <!-- 双倒计时（周/月） -->
@@ -50,15 +52,13 @@
                   <img class="avatar" :src="cpList[index - 1]?.avatar" alt="" />
                 </div>
                 <div class="avatar-wrap">
-                  <img
-                    class="avatar"
-                    :src="cpList[index - 1]?.cpAvatar || cpList[index - 1]?.reAvatar"
-                    alt=""
-                  />
+                  <img class="avatar" :src="cpList[index - 1]?.cpAvatar || cpList[index - 1]?.reAvatar" alt="" />
                 </div>
               </div>
               <!-- 爱心数 + 小爱心图标 -->
-              <div class="love-num">{{ formatNum(cpList[index - 1]?.loveNum || 0) }} <span class="love-icon"></span></div>
+              <div class="love-num">
+                {{ formatNum(cpList[index - 1]?.loveNum || 0) }} <span class="love-icon"></span>
+              </div>
             </div>
           </div>
         </div>
@@ -185,10 +185,10 @@ const onRule = () => {
   showRule.value = true;
 };
 
-// 选择 CP 后携带所选 uid 重新拉取整页数据
+// 选择 CP 后携带所选 CP 的 cpUid 重新拉取整页数据
 const onCpSelected = (item) => {
   showChoose.value = false;
-  fetchHeaderData(item.uid);
+  fetchHeaderData(item.cpUid);
 };
 
 const back = () => {
@@ -311,9 +311,15 @@ onUnmounted(() => {
       font-weight: bold;
       font-size: 18px;
       box-sizing: border-box;
-      padding-inline-end: 10px;
+      // 内边距固定物理方向：阿语下 inline-end 会镜像到左侧，导致文字贴边
+      padding-right: 10px;
       padding-bottom: 10px;
       text-align: right;
+      white-space: nowrap;
+      // pt 文案（Regras）较长，固定 13px 单行显示，避免超出底板
+      &.lang-pt {
+        font-size: 11px;
+      }
       // font-family: Inter;
     }
     // 签到入口按钮（悬浮在右侧）
@@ -332,20 +338,27 @@ onUnmounted(() => {
     .count-wrap {
       position: absolute;
       top: 220px; // 567.21 ÷ 2，向上取整
-      left: 70px; // 145 ÷ 2，向上取整
-      width: auto; // 506 ÷ 2
+      // left: 70px; // 145 ÷ 2，向上取整
+      left: 0; // 145 ÷ 2，向上取整
+      right: 0;
+      margin: 0 auto;
+      width: 100%;
       height: 34px; // 68 ÷ 2
       display: flex;
       flex-direction: column;
+      align-items: center;
       gap: 3px;
       .count-item {
-        width: auto;
+        width: 100%;
         font-family: Inter, sans-serif;
         font-weight: bold;
         font-size: 15px;
         line-height: 15px;
         color: #c70060; // 深玫红
         text-shadow: 0px 6px 4px rgba(68, 0, 0, 0.25);
+        // 每行单行显示并居中
+        text-align: center;
+        white-space: nowrap;
       }
     }
 
@@ -360,7 +373,7 @@ onUnmounted(() => {
       display: flex;
       justify-content: center;
       align-items: center;
-
+      overflow: hidden;
       .ferris-rotate {
         position: relative;
         width: 379px;

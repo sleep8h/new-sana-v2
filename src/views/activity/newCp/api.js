@@ -30,11 +30,16 @@ export const page = (store, opts = {}) =>
 
 /**
  * 4.2 选择 CP（POST）
- * @param {number} cpUid 要选择的 CP uid
+ * @param {number} uid 发起方（cpList 中本行的 uid）
+ * @param {number} cpUid 要选择的 CP uid（cpList 中本行的 cpUid）
  * @returns {Promise} WebServiceMessage<ActivityCp2026CpVO>
  */
-export const select = (store, cpUid) =>
-  postForm("/h5doings/activity/cp2026/select", withAuth(store, { cpUid }), CFG);
+export const select = (store, uid, cpUid) =>
+  postForm(
+    "/h5doings/activity/cp2026/select",
+    withAuth(store, { uid, cpUid }),
+    CFG,
+  );
 
 /**
  * 4.3 情侣签到（POST）

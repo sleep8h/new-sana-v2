@@ -286,8 +286,8 @@ const onSign = async (cp) => {
     if (res?.code === 200) {
       showToast(t("cp.signSuccess"));
       signInfo.value = res.data || signInfo.value;
+      // 签到成功后只提示并刷新数据，弹窗保持打开
       emit("refresh");
-      emit("close");
     } else {
       showToast(res?.message || t("cp.signFail"));
     }
