@@ -7,7 +7,9 @@
         <span>{{ $t("newYear.diamondPool") }}</span>
       </div>
       <div class="text">{{ $t("newYear.shareConditionDays") }}</div>
-      <div class="number" :data-text="signModule.poolTotalGold">{{ signModule.poolTotalGold }}</div>
+      <div class="number">
+        <img v-for="(item, index) in poolNumberImages" :key="index" :src="item" alt="" />
+      </div>
       <div class="tip">{{ $t("newYear.initialPoolAmount") }}</div>
       <div class="info">
         <div class="avatar">
@@ -125,7 +127,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick, onUnmounted } from "vue";
+import { ref, computed, onMounted, nextTick, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { showToast } from "vant";
 import { Swiper, SwiperSlide } from "swiper/vue";
@@ -133,6 +135,17 @@ import "swiper/swiper-bundle.css";
 import { get, postFormData } from "@/utils/http.js";
 import { useMainStore } from "@/pinia/index.js";
 import img from "@/assets/activity/newYear/reward.png";
+// 奖池数值数字图 0~9
+import num0 from "@/assets/activity/newYear/num_0.png";
+import num1 from "@/assets/activity/newYear/num_1.png";
+import num2 from "@/assets/activity/newYear/num_2.png";
+import num3 from "@/assets/activity/newYear/num_3.png";
+import num4 from "@/assets/activity/newYear/num_4.png";
+import num5 from "@/assets/activity/newYear/num_5.png";
+import num6 from "@/assets/activity/newYear/num_6.png";
+import num7 from "@/assets/activity/newYear/num_7.png";
+import num8 from "@/assets/activity/newYear/num_8.png";
+import num9 from "@/assets/activity/newYear/num_9.png";
 // 补签规则弹窗
 import reSignRuleToast from "@/views/activity/newYear/components/reSignRuleToast.vue";
 // 累计签到奖励弹窗
@@ -158,6 +171,13 @@ const signRewardList = ref([]);
 const canFillIndex = ref(null);
 const scrollToDayId = ref(null);
 const signModule = ref({});
+// 奖池数值按位拆成数字图片
+const numberImageList = [num0, num1, num2, num3, num4, num5, num6, num7, num8, num9];
+const poolNumberImages = computed(() =>
+  String(signModule.value.poolTotalGold ?? 0)
+    .split("")
+    .map((digit) => numberImageList[Number(digit)] || ""),
+);
 const reSignRuleShow = ref(false);
 const signRewardShow = ref(false);
 const backSignatureConfirmShow = ref(false);
@@ -402,9 +422,6 @@ onUnmounted(() => {
       justify-content: center;
       align-items: center;
       > span {
-        font-family:
-          PingFangSC,
-          PingFang SC;
         font-weight: bold;
         font-size: 18px;
         line-height: 23px;
@@ -425,9 +442,6 @@ onUnmounted(() => {
       display: flex;
       justify-content: center;
       align-items: center;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-size: 15px;
       font-weight: bold;
       color: #ffffff;
@@ -436,35 +450,23 @@ onUnmounted(() => {
     }
     .number {
       position: absolute;
-      top: 205px;
+      top: 234px;
       left: 50%;
       transform: translateX(-50%);
       width: 100%;
       height: 77px;
-      text-align: center;
-      font-family: D-DIN, D-DIN;
-      font-weight: bold;
-      font-size: 68px;
-      line-height: 74px;
-      &::before {
-        content: attr(data-text);
-        position: absolute;
-        top: 0;
-        background: linear-gradient(180deg, #fcff8c 0%, #fbf524 46%, #fda70c 100%);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-        z-index: 2;
-      }
-      &::after {
-        content: attr(data-text);
-        position: absolute;
-        z-index: 1;
-        top: 3px;
-        left: 50%;
-        transform: translateX(-50%);
-        color: transparent;
-        text-shadow: 0px 2px 0px #452a00;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      > img {
+        height: 62px;
+        width: auto;
+        display: block;
+        // 负边距压缩字间距
+        & + img {
+          // margin-inline-start: -10px;
+          margin-inline-start: -4px;
+        }
       }
     }
     .tip {
@@ -472,9 +474,6 @@ onUnmounted(() => {
       height: 83px;
       box-sizing: border-box;
       padding: 8px 9px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-size: 13px;
       font-weight: bold;
       color: #ffffff;
@@ -513,9 +512,6 @@ onUnmounted(() => {
       .name {
         flex: 1;
         margin: 0 10px;
-        font-family:
-          PingFangSC,
-          PingFang SC;
         font-size: 18px;
         color: #ffffff;
         line-height: 20px;
@@ -529,9 +525,6 @@ onUnmounted(() => {
         align-items: center;
         background: url("@/assets/activity/newYear/btn_sign.png") no-repeat top center;
         background-size: 100% 100%;
-        font-family:
-          PingFangSC,
-          PingFang SC;
         font-weight: bold;
         font-size: 18px;
         color: #ffffff;
@@ -566,9 +559,6 @@ onUnmounted(() => {
       background: url("@/assets/activity/newYear/bg_sign_rewards_title.png") no-repeat bottom center;
       background-size: 100% 100%;
       > span {
-        font-family:
-          PingFangSC,
-          PingFang SC;
         font-weight: bold;
         font-size: 18px;
         line-height: 20px;
@@ -584,9 +574,6 @@ onUnmounted(() => {
       height: 90px;
       margin-top: 84px;
       margin-bottom: 27px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-weight: bold;
       font-size: 15px;
       color: #000000;
@@ -604,9 +591,6 @@ onUnmounted(() => {
       border-radius: 44px;
       box-sizing: border-box;
       padding: 7px 13px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-size: 14px;
       color: #ffffff;
       line-height: 20px;
@@ -624,6 +608,12 @@ onUnmounted(() => {
       display: flex;
       justify-content: flex-start;
       align-items: center;
+      // 隐藏滚动条（仍可横向滑动）
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      &::-webkit-scrollbar {
+        display: none;
+      }
       .item {
         width: 93px;
         height: 144px;
@@ -654,9 +644,6 @@ onUnmounted(() => {
             background: linear-gradient(90deg, #cb6cff 0%, #1393ba 100%);
             border: 2px solid #ffffff;
             border-radius: 44px;
-            font-family:
-              PingFangSC,
-              PingFang SC;
             font-weight: bold;
             font-size: 12px;
             line-height: 14px;
@@ -708,9 +695,6 @@ onUnmounted(() => {
             background: linear-gradient(90deg, #cb6cff 0%, #1393ba 100%);
             border: 2px solid #ffffff;
             border-radius: 44px;
-            font-family:
-              PingFangSC,
-              PingFang SC;
             font-weight: bold;
             font-size: 12px;
             line-height: 14px;
@@ -732,9 +716,6 @@ onUnmounted(() => {
         .btn-received {
           width: 59px;
           height: 22px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
           font-weight: bold;
           font-size: 12px;
           display: flex;
@@ -787,9 +768,6 @@ onUnmounted(() => {
       justify-content: center;
       align-items: center;
       > span {
-        font-family:
-          PingFangSC,
-          PingFang SC;
         font-weight: bold;
         font-size: 18px;
         line-height: 20px;
@@ -808,9 +786,6 @@ onUnmounted(() => {
       right: -26px;
       background: url("@/assets/activity/newYear/bg_re_sign_rules.png") no-repeat center center;
       background-size: 100% 100%;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-weight: bold;
       display: flex;
       justify-content: center;
@@ -820,7 +795,7 @@ onUnmounted(() => {
       padding-bottom: 5px;
       > span {
         font-size: 15px;
-        line-height: 15px;
+        line-height: 20px;
         background: linear-gradient(90deg, #f0c2ff 0%, #c619ff 100%);
         -webkit-background-clip: text;
         background-clip: text;
@@ -929,9 +904,6 @@ onUnmounted(() => {
           left: 50%;
           transform: translateX(-50%);
           width: 50px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
           font-weight: bold;
           font-size: 10px;
           height: 15px;

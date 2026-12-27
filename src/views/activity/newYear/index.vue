@@ -159,7 +159,16 @@ onMounted(() => {
   overflow-x: hidden;
   overflow-y: auto;
   background: #3d3b73;
-  font-family: LogoSCUnboundedSans, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  // 全活动统一字体，各子页面/组件不再单独设置
+  font-family:
+    Inter,
+    PingFangSC,
+    PingFang SC,
+    system-ui,
+    Avenir,
+    Helvetica,
+    Arial,
+    sans-serif;
   .nav-container {
     width: 48px;
     height: 48px;
@@ -200,7 +209,6 @@ onMounted(() => {
       left: auto;
       width: 103px;
       height: 47px;
-      font-family: PingFang-SC, PingFang-SC, system-ui, Avenir, Helvetica, Arial, sans-serif;
       font-weight: bold;
       font-size: 18px;
       box-sizing: border-box;
@@ -264,10 +272,6 @@ onMounted(() => {
         text-align: center;
         box-sizing: border-box;
         padding: 0 10px 0 5px;
-        font-family:
-          Readex Pro,
-          SourceHanSansCN,
-          SourceHanSansCN;
         font-weight: bold;
         font-size: 16px;
         line-height: 16px;

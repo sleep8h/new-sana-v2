@@ -516,6 +516,7 @@
     "prayerReward": "Wish Reward",
     "time1": "1 Time",
     "points": "{number} Points",
+    "pointsLabel": "Points",
     "time10": "10 Times",
     "myPointsNumber": "My Points: {number}",
     "prayerDayRanking": "Wish Day Ranking",

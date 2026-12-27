@@ -233,10 +233,6 @@ onMounted(() => {
     .text {
       width: 298px;
       height: 120px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
-      font-weight: 400;
       font-size: 14px;
       color: #fff099;
       line-height: 20px;
@@ -254,9 +250,6 @@ onMounted(() => {
       box-shadow: 0px 2px 4px 0px rgba(0, 0, 0, 0.24);
       border-radius: 13px;
       border: 1px solid #65b050;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-size: 14px;
       color: #ffef74;
       line-height: 20px;
@@ -333,14 +326,11 @@ onMounted(() => {
             justify-content: center;
             align-items: center;
             > span {
-              font-weight: 600;
+              font-weight: bold;
               font-size: 16px;
               color: #ffffff;
               line-height: 22px;
               text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.24);
-              font-family:
-                PingFangSC,
-                PingFang SC;
               text-align: center;
               text-shadow:
                 1px 1px 0px #045f34,
@@ -366,9 +356,6 @@ onMounted(() => {
             > span {
               width: 21px;
               height: 18px;
-              font-family:
-                PingFangSC,
-                PingFang SC;
               font-weight: bold;
               font-size: 13px;
               text-align: center;
@@ -436,9 +423,6 @@ onMounted(() => {
             margin-top: 4px;
             width: 95px;
             height: 18px;
-            font-family:
-              PingFangSC,
-              PingFang SC;
             font-weight: bold;
             font-size: 12px;
             color: #fff099;
@@ -505,10 +489,6 @@ onMounted(() => {
         > .desc {
           margin-top: 4px;
           height: 14px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: 400;
           font-size: 12px;
           color: #ffec70;
           line-height: 14px;
@@ -559,10 +539,7 @@ onMounted(() => {
           .sub-title {
             width: 193px;
             height: 40px;
-            font-family:
-              PingFangSC,
-              PingFang SC;
-            font-weight: 600;
+            font-weight: bold;
             font-size: 14px;
             color: #ffdd17;
             line-height: 20px;
@@ -584,9 +561,6 @@ onMounted(() => {
             > span {
               width: 23px;
               height: 18px;
-              font-family:
-                PingFangSC,
-                PingFang SC;
               font-weight: bold;
               font-size: 14px;
               color: #ffffff;
@@ -599,10 +573,7 @@ onMounted(() => {
         .task-progress {
           width: 51px;
           height: 20px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: 600;
+          font-weight: bold;
           font-size: 14px;
           color: #ffee8e;
           line-height: 20px;
@@ -629,10 +600,7 @@ onMounted(() => {
       background: url("@/assets/activity/newYear/sign_reward_title.png") no-repeat bottom center;
       background-size: cover;
       > span {
-        font-family:
-          PingFangSC,
-          PingFang SC;
-        font-weight: 600;
+        font-weight: bold;
         font-size: 16px;
         color: #ffe638;
         line-height: 22px;

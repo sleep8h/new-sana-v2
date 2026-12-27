@@ -89,16 +89,10 @@ const closeModal = () => {
     .title {
       width: 163px;
       height: 28px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-size: 20px;
       line-height: 28px;
       color: #fef188;
-      font-family:
-        PingFangSC,
-        PingFang SC;
-      font-weight: 600;
+      font-weight: bold;
       text-shadow:
         1px 1px 0px #8a5e02,
         -1px -1px 0px #8a5e02,
@@ -126,9 +120,6 @@ const closeModal = () => {
           display: flex;
           justify-content: center;
           align-items: center;
-          font-family:
-            PingFangSC,
-            PingFang SC;
           font-weight: bold;
           font-size: 14px;
           color: #594100;
@@ -166,9 +157,6 @@ const closeModal = () => {
               height: 18px;
               margin-top: 4px;
               text-align: center;
-              font-family:
-                PingFangSC,
-                PingFang SC;
               font-weight: bold;
               font-size: 12px;
               color: #ffffff;

@@ -91,9 +91,6 @@ const closeModal = () => {
     .text {
       width: 190px;
       height: 40px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-weight: bold;
       font-size: 16px;
       color: #fff099;
@@ -123,9 +120,6 @@ const closeModal = () => {
             top: 5px;
             left: 12px;
             height: 24px;
-            font-family:
-              PingFangSC,
-              PingFang SC;
             font-weight: bold;
             font-size: 17px;
             line-height: 24px;
@@ -159,9 +153,6 @@ const closeModal = () => {
         display: flex;
         justify-content: center;
         align-items: center;
-        font-family:
-          PingFangSC,
-          PingFang SC;
         font-weight: bold;
         font-size: 16px;
         line-height: 22px;

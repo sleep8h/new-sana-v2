@@ -96,10 +96,7 @@ const formatDate = (time) => {
     align-items: center;
     .title {
       height: 28px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
-      font-weight: 600;
+      font-weight: bold;
       font-size: 20px;
       line-height: 28px;
       text-align: center;
@@ -131,9 +128,6 @@ const formatDate = (time) => {
         .time {
           width: 57px;
           height: 20px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
           font-weight: bold;
           font-size: 16px;
           color: #fff099;
@@ -149,9 +143,6 @@ const formatDate = (time) => {
         .num {
           width: 150px;
           height: 20px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
           font-weight: bold;
           font-size: 16px;
           color: #fff099;

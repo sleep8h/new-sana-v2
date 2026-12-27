@@ -1,6 +1,6 @@
 <!-- 新年祈福 -->
 <template>
-  <div class="blessing">
+  <div class="blessing" :class="{ 'is-ar': store.language === 'ar' }">
     <!-- 活动礼物 -->
     <div class="event-gift">
       <div class="title">
@@ -9,8 +9,10 @@
       <div class="text">{{ $t("newYear.pointConversionRate") }}</div>
       <div class="event-gift-list">
         <div class="item" v-for="(item, index) in eventGiftList">
-          <div class="lucky" v-if="item.luckyGift">{{ $t("newYear.lucky") }}</div>
-          <img class="gift-img" :src="item.rewardUrl" alt="" />
+          <div class="lucky" v-if="item.luckyGift"></div>
+          <div class="gift-img">
+            <img :src="item.rewardUrl" alt="" />
+          </div>
         </div>
       </div>
     </div>
@@ -21,10 +23,14 @@
         <span>{{ $t("newYear.newYearPrayers") }}</span>
       </div>
       <div class="prayer-reward">
-        <div class="text">{{ $t("newYear.prayerReward") }}</div>
+        <div class="text">
+          <span>{{ $t("newYear.prayerReward") }}</span>
+        </div>
         <div class="list">
           <div class="item" v-for="(item, index) in prayerRewardList" :key="index">
-            <img class="prayers-img" :src="item.rewardUrl" alt="" />
+            <div class="prayers-img">
+              <img :src="item.rewardUrl" alt="" />
+            </div>
           </div>
         </div>
         <img
@@ -39,11 +45,12 @@
       <div class="barrage">
         <vue-danmaku
           v-model:danmus="barrageInfo.barrageList"
-          style="height: 362px"
-          :speeds="72"
+          style="height: 271px"
+          :speeds="barrageSpeeds"
           :mirror="store.language === 'ar'"
-          :debounce="1200"
-          :channels="4"
+          :debounce="2200"
+          :channels="5"
+          :right="40"
           :loop="true"
           :randomChannel="true"
         >
@@ -80,53 +87,61 @@
         <span>{{ $t("newYear.prayerDayRanking") }}</span>
       </div>
       <div class="btn-reward" @click="rankRewardShow = true">{{ $t("newYear.reward") }}</div>
-      <div class="top">
-        <div class="top1" v-if="rankList.length > 0">
-          <img class="avatar-img" :src="rankList.slice(0, 1)[0].avatar" alt="" />
-          <div class="avatar"></div>
-          <div class="name text-line-hide">{{ rankList.slice(0, 1)[0].nick }}</div>
-          <div class="points text-line-hide">
-            {{ $t("newYear.points", { number: rankList.slice(0, 1)[0].integral }) }}
-          </div>
-        </div>
-        <div class="top2" v-if="rankList.length > 1">
-          <img class="avatar-img" :src="rankList.slice(1, 2)[0].avatar" alt="" />
-          <div class="avatar"></div>
-          <div class="name text-line-hide">{{ rankList.slice(1, 2)[0].nick }}</div>
-          <div class="points text-line-hide">
-            {{ $t("newYear.points", { number: rankList.slice(1, 2)[0].integral }) }}
-          </div>
-        </div>
-        <div class="top3" v-if="rankList.length > 2">
-          <img class="avatar-img" :src="rankList.slice(2, 3)[0].avatar" alt="" />
-          <div class="avatar"></div>
-          <div class="name text-line-hide">{{ rankList.slice(2, 3)[0].nick }}</div>
-          <div class="points text-line-hide">
-            {{ $t("newYear.points", { number: rankList.slice(2, 3)[0].integral }) }}
-          </div>
-        </div>
-      </div>
       <div class="rank-list" v-if="rankList.length > 3">
-        <div class="item" v-for="(item, index) in rankList.slice(3)" :key="index">
-          <div class="sort">{{ item.index === 0 ? "99+" : item.index }}</div>
-          <div class="avatar">
-            <img class="avatar-img" :src="item.avatar" alt="" />
+        <div class="top">
+          <div class="top1" v-if="rankList.length > 0">
+            <img class="avatar-img" :src="rankList.slice(0, 1)[0].avatar" alt="" />
+            <div class="avatar"></div>
+            <div class="name text-line-hide">{{ rankList.slice(0, 1)[0].nick }}</div>
+            <div class="points">
+              <span class="points-num">{{ formatPoints(rankList.slice(0, 1)[0].integral) }}</span>
+              <span class="points-label">{{ $t("newYear.pointsLabel") }}</span>
+            </div>
           </div>
-          <div class="name text-line-hide" :class="{ 'name-left': store.language === 'ar' }">{{ item.nick }}</div>
-          <div class="points text-line-hide" :class="{ 'points-left': store.language === 'ar' }">
-            {{ $t("newYear.points", { number: item.integral }) }}
+          <div class="top2" v-if="rankList.length > 1">
+            <img class="avatar-img" :src="rankList.slice(1, 2)[0].avatar" alt="" />
+            <div class="avatar"></div>
+            <div class="name text-line-hide">{{ rankList.slice(1, 2)[0].nick }}</div>
+            <div class="points">
+              <span class="points-num">{{ formatPoints(rankList.slice(1, 2)[0].integral) }}</span>
+              <span class="points-label">{{ $t("newYear.pointsLabel") }}</span>
+            </div>
+          </div>
+          <div class="top3" v-if="rankList.length > 2">
+            <img class="avatar-img" :src="rankList.slice(2, 3)[0].avatar" alt="" />
+            <div class="avatar"></div>
+            <div class="name text-line-hide">{{ rankList.slice(2, 3)[0].nick }}</div>
+            <div class="points">
+              <span class="points-num">{{ formatPoints(rankList.slice(2, 3)[0].integral) }}</span>
+              <span class="points-label">{{ $t("newYear.pointsLabel") }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="list">
+          <div class="item" v-for="(item, index) in rankList.slice(3)" :key="index">
+            <div class="sort">{{ item.index === 0 ? "99+" : item.index }}</div>
+            <div class="avatar">
+              <img class="avatar-img" :src="item.avatar" alt="" />
+            </div>
+            <div class="name text-line-hide">{{ item.nick }}</div>
+            <div class="points">
+              <span class="points-num">{{ formatPoints(item.integral) }}</span>
+              <span class="points-label">{{ $t("newYear.pointsLabel") }}</span>
+            </div>
           </div>
         </div>
       </div>
-      <div class="my-rank">
-        <div class="sort">{{ myInfo.index === 0 ? "99+" : myInfo.index }}</div>
-        <div class="avatar">
-          <img class="avatar-img" :src="myInfo.avatar" alt="" />
-        </div>
-        <div class="name text-line-hide" :class="{ 'name-left': store.language === 'ar' }">{{ myInfo.nick }}</div>
-        <div class="points text-line-hide" :class="{ 'points-left': store.language === 'ar' }">
-          {{ $t("newYear.points", { number: myInfo.integral }) }}
-        </div>
+    </div>
+    <!-- 我的排名（与日榜同级） -->
+    <div class="my-rank">
+      <div class="sort">{{ myInfo.index === 0 ? "99+" : myInfo.index }}</div>
+      <div class="avatar">
+        <img class="avatar-img" :src="myInfo.avatar" alt="" />
+      </div>
+      <div class="name text-line-hide" :class="{ 'name-left': store.language === 'ar' }">{{ myInfo.nick }}</div>
+      <div class="points">
+        <span class="points-num">{{ formatPoints(myInfo.integral) }}</span>
+        <span class="points-label">{{ $t("newYear.pointsLabel") }}</span>
       </div>
     </div>
     <!-- 全部祈福奖励弹窗 -->
@@ -159,7 +174,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { showToast } from "vant";
 import vueDanmaku from "vue-danmaku";
@@ -167,7 +182,6 @@ import { Swiper, SwiperSlide } from "swiper/vue";
 import "swiper/swiper-bundle.css";
 import { get, postFormData } from "@/utils/http.js";
 import { useMainStore } from "@/pinia/index.js";
-import img from "@/assets/activity/newYear/reward.png";
 // 积分不足提示弹窗
 import tipToast from "@/views/activity/newYear/components/tipToast.vue";
 // 全部祈福奖励弹窗
@@ -190,6 +204,24 @@ const { t } = useI18n();
 const store = useMainStore();
 const rankList = ref([]);
 const myInfo = ref({});
+
+// 积分数值格式化：1000 → 1K、1000000 → 1M、1000000000 → 1B
+// 保留两位小数，直接截断不四舍五入，末尾多余的 0 去掉（1.20 → 1.2）
+const formatPoints = (val) => {
+  const num = Number(val) || 0;
+  const units = [
+    { value: 1000000000, suffix: "B" },
+    { value: 1000000, suffix: "M" },
+    { value: 1000, suffix: "K" },
+  ];
+  for (const unit of units) {
+    if (num >= unit.value) {
+      const truncated = Math.floor((num / unit.value) * 100) / 100;
+      return `${truncated}${unit.suffix}`;
+    }
+  }
+  return String(num);
+};
 const barrageInfo = ref({
   barrageList: [],
   barrageTextsAr: [],
@@ -198,6 +230,9 @@ const barrageInfo = ref({
   pointBalance: 0,
   uid: null,
 });
+// 弹幕速度：每条弹幕插入时读取当前值，定时随机波动制造快慢差异
+const barrageSpeeds = ref(48);
+let barrageSpeedsTimer = null;
 const prayerType = ref(1);
 const eventGiftList = ref([]);
 const prayerRewardList = ref([]);
@@ -213,6 +248,7 @@ const prayerTextShow = ref(false);
 const recordShow = ref(false);
 const rankRewardShow = ref(false);
 const toDayString = ref("");
+
 // 祈福1/10次
 const draw = (num) => {
   let drawNumber = num === 1 ? 40000 : 400000;
@@ -402,51 +438,87 @@ onMounted(async () => {
   await getNewYear2026rankRewards(3);
   await getNewYear2026rankRewards(10);
   await getNewYear2026rankDrawInfo();
+  // 每 2.2s 随机一次弹幕速度（40~56 px/s），只影响之后插入的弹幕
+  barrageSpeedsTimer = setInterval(() => {
+    barrageSpeeds.value = 40 + Math.round(Math.random() * 16);
+  }, 2200);
+});
+
+onUnmounted(() => {
+  if (barrageSpeedsTimer) clearInterval(barrageSpeedsTimer);
 });
 </script>
 
 <style lang="scss" scoped>
 .blessing {
   width: 100%;
-  height: 2090px;
+  height: 1759px;
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   align-items: center;
   text-align: center;
   .event-gift {
-    width: 100%;
-    height: 347px;
+    width: 360px;
+    height: 430px;
     box-sizing: border-box;
-    padding-top: 40px;
     background: url("@/assets/activity/newYear/blessing/bg_event_gift.png") no-repeat bottom center;
-    background-size: 375px 307px;
+    background-size: 100% 100%;
+    position: relative;
+    > .title {
+      position: absolute;
+      top: 31px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 201px;
+      height: 44px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: url("@/assets/activity/newYear/blessing/bg_event_gift_title.png") no-repeat bottom center;
+      background-size: cover;
+      > span {
+        font-weight: bold;
+        font-size: 19px;
+        line-height: 44px;
+        text-align: center;
+        background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+    }
     .text {
-      width: 298px;
-      height: 100px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
-      font-weight: 400;
-      font-size: 14px;
-      color: #fff099;
+      width: 316px;
+      height: 104px;
+      margin: 100px auto 20px;
+      font-size: 17px;
+      color: #120047;
       line-height: 20px;
       text-align: center;
-      margin: 5px auto 20px;
+      overflow-y: auto;
     }
     .event-gift-list {
-      width: 332px;
-      height: 79px;
+      width: 306px;
+      height: 116px;
       box-sizing: border-box;
-      padding-top: 11px;
-      margin: 0 16px 0 27px;
+      padding-top: 18px;
       overflow-x: auto;
+      // 隐藏横向滚动条
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      &::-webkit-scrollbar {
+        display: none;
+      }
       display: flex;
       justify-content: flex-start;
       align-items: center;
+      gap: 4px;
+      margin: 0 auto;
       .item {
-        width: 68px;
-        height: 68px;
+        width: 99px;
+        height: 98px;
         display: flex;
         justify-content: center;
         align-items: center;
@@ -454,105 +526,130 @@ onMounted(async () => {
         position: relative;
         background: url("@/assets/activity/newYear/blessing/event_gift.png") no-repeat bottom center;
         background-size: cover;
-        margin-right: 12px;
-        flex-shrink: 0;
         .lucky {
           position: absolute;
-          top: -11px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 54px;
-          height: 17px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: bold;
-          font-size: 12px;
-          color: #594100;
-          line-height: 17px;
+          top: -18px;
+          right: -9px;
+          width: 72px;
+          height: 42px;
           background: url("@/assets/activity/newYear/blessing/lucky.png") no-repeat bottom center;
-          background-size: cover;
+          background-size: 100% 100%;
         }
         .gift-img {
-          width: 50px;
-          height: 50px;
+          width: 92px;
+          height: 74px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          > img {
+            max-width: 92px;
+            max-height: 74px;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+          }
         }
       }
     }
   }
   .prayers {
-    width: 100%;
-    height: 648px;
-    margin-top: 16px;
-    margin-bottom: 15px;
+    width: 368px;
+    height: 487px;
+    margin-top: -9px;
+    margin-bottom: 80px;
     box-sizing: border-box;
-    padding-top: 40px;
     background: url("@/assets/activity/newYear/blessing/bg_prayers.png") no-repeat bottom center;
-    background-size: 375px 608px;
+    background-size: 100% 100%;
     position: relative;
     .prayer-reward {
-      width: 259px;
-      height: 59px;
+      margin-top: 30px;
+      width: 345px;
+      height: 79px;
       display: flex;
       justify-content: flex-start;
       align-items: center;
       background: url("@/assets/activity/newYear/blessing/prayer_reward.png") no-repeat bottom center;
-      background-size: cover;
+      background-size: 100% 100%;
       box-sizing: border-box;
-      padding: 12px 11px 12px 17px;
+      padding-top: 4px;
+      padding-bottom: 4px;
+      padding-inline-start: 15px;
+      padding-inline-end: 6px;
       .text {
-        width: 42px;
-        min-height: 28px;
-        font-family:
-          PingFangSC,
-          PingFang SC;
+        width: 66px;
+        height: 71px;
         font-size: 12px;
-        color: #ffec70;
-        line-height: 14px;
+        line-height: 20px;
         text-align: center;
-        margin-right: 12px;
+        margin-inline-end: 1px;
+        background: url("@/assets/activity/newYear/blessing/rayer_reward.png") no-repeat bottom center;
+        background-size: 100% 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        > span {
+          // color: #fff0c2;
+          background: linear-gradient(0deg, #fff0c2, #fff0c2);
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
+          filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+        }
       }
       .list {
-        width: 152px;
-        margin-right: 5px;
+        width: 235px;
         display: flex;
         justify-content: flex-start;
         align-items: center;
         overflow-x: auto;
+        gap: 4px;
+        margin-inline-end: 6px;
+        &::-webkit-scrollbar {
+          display: none;
+        }
         .item {
-          width: 35px;
-          height: 35px;
-          margin-right: 4px;
+          width: 53px;
+          height: 53px;
           display: flex;
           justify-content: center;
           align-items: center;
-          flex-shrink: 0;
           background: url("@/assets/activity/newYear/blessing/prayer_reward_item.png") no-repeat bottom center;
           background-size: cover;
           .prayers-img {
-            width: 28px;
-            height: 28px;
+            width: 50px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            > img {
+              max-width: 50px;
+              max-height: 40px;
+              width: auto;
+              height: auto;
+              object-fit: contain;
+            }
           }
         }
       }
       .right-icon {
-        width: 20px;
-        height: 20px;
+        width: 16px;
+        height: 24px;
       }
       .left-icon {
-        width: 20px;
-        height: 20px;
+        width: 16px;
+        height: 24px;
         transform: rotate(180deg);
       }
     }
     .barrage {
-      width: 100%;
-      height: 362px;
+      width: 95%;
+      height: 271px;
+      margin-top: 36px;
       // border: 1px solid red;
       box-sizing: border-box;
       .barrage-item {
-        width: 286px;
-        height: 64px;
+        width: 237px;
+        height: 41px;
         display: flex;
         justify-content: flex-start;
         align-items: center;
@@ -560,68 +657,84 @@ onMounted(async () => {
         .avatar {
           position: absolute;
           left: 0;
-          top: 13px;
-          width: 38px;
-          height: 38px;
+          top: 0px;
+          width: 41px;
+          height: 41px;
           border-radius: 50%;
           overflow: hidden;
-          border: 1px solid #ffffff;
+          border: 1px solid #fff0b6;
           display: flex;
           justify-content: center;
           align-items: center;
           z-index: 2;
           > img {
-            width: 38px;
-            height: 38px;
+            width: 39px;
+            height: 39px;
           }
         }
         .level1,
         .level10 {
           position: absolute;
-          left: 24px;
-          top: 17px;
-          width: 282px;
-          height: 30px;
-          background: linear-gradient(90deg, #ffffff 0%, rgba(255, 255, 255, 0) 100%);
+          left: 8px;
+          top: 5px;
+          width: 226px;
+          height: 31px;
+          // 渐变描边 + 圆角：border-image 与 border-radius 不能共存，改用 padding-box/border-box 双层背景
+          background:
+            linear-gradient(0deg, rgba(79, 173, 255, 0.55), rgba(79, 173, 255, 0.55)) padding-box,
+            linear-gradient(
+                90deg,
+                rgba(255, 203, 101, 0.6) 0%,
+                rgba(255, 255, 255, 0.6) 51.92%,
+                rgba(255, 197, 130, 0.6) 99.99%
+              )
+              border-box;
+          border: 1px solid transparent;
+          border-radius: 33px;
           z-index: 1;
           display: flex;
           justify-content: flex-start;
           align-items: center;
           box-sizing: border-box;
-          padding-left: 25px;
+          padding-inline-start: 41px;
+          padding-inline-end: 11px;
           > div {
-            height: 20px;
-            font-family:
-              PingFangSC,
-              PingFang SC;
+            width: 144px;
             font-weight: bold;
-            font-size: 14px;
-            color: #fdffbb;
-            line-height: 20px;
-            text-align: left;
-            text-shadow:
-              1px 1px 0px #704a0d,
-              -1px -1px 0px #704a0d,
-              -1px 1px 0px #704a0d,
-              1px -1px 0px #704a0d;
+            font-size: 11px;
+            color: #333333;
+            line-height: 15px;
+            text-align: start;
+            // 弹幕容器默认不换行，这里放开并允许长单词断行
+            white-space: normal;
+            word-break: break-word;
+            // 最多显示两行，超出省略
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
           }
           > img {
-            width: 38px;
-            height: 24px;
+            width: 54px;
+            height: 32px;
             position: absolute;
-            right: 3px;
-            top: 3px;
+            right: -24px;
+            top: -1px;
           }
         }
         .level10 {
-          background: linear-gradient(90deg, #ffc700 0%, rgba(255, 199, 0, 0) 100%);
+          background:
+            linear-gradient(0deg, rgba(255, 235, 132, 0.75), rgba(255, 235, 132, 0.75)) padding-box,
+            linear-gradient(
+                90deg,
+                rgba(255, 203, 101, 0.6) 0%,
+                rgba(255, 255, 255, 0.6) 51.92%,
+                rgba(255, 197, 130, 0.6) 99.99%
+              )
+              border-box;
+          border: 1px solid transparent;
           > div {
-            color: #563705;
-            text-shadow:
-              1px 1px 0px #fff790,
-              -1px -1px 0px #fff790,
-              -1px 1px 0px #fff790,
-              1px -1px 0px #fff790;
+            color: #323232;
           }
         }
       }
@@ -637,483 +750,478 @@ onMounted(async () => {
           right: 24px;
           padding-left: unset;
           padding-right: 25px;
-          background: linear-gradient(270deg, #ffffff 0%, rgba(255, 255, 255, 0) 100%);
           > img {
             right: unset;
             left: 3px;
           }
         }
-        .level10 {
-          background: linear-gradient(270deg, #ffc700 0%, rgba(255, 199, 0, 0) 100%);
-        }
       }
     }
     .btn-record {
       position: absolute;
-      top: 460px;
-      right: 17px;
-      width: 66px;
-      height: 30px;
-      background: url("@/assets/activity/newYear/blessing/reward.png") no-repeat bottom center;
-      background-size: cover;
+      top: 414px;
+      right: -4px;
+      width: 77px;
+      height: 31px;
+      line-height: 31px;
       z-index: 9;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-weight: bold;
-      font-size: 12px;
-      color: #412702;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      line-height: 12px;
-      padding-bottom: 4px;
+      font-size: 14px;
+      color: #fbefff;
+      text-align: end;
+      box-sizing: border-box;
+      padding-inline-end: 12px;
+      // 底图放在伪元素上，方便阿语环境单独水平翻转
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: url("@/assets/activity/newYear/blessing/reward.png") no-repeat bottom center;
+        background-size: cover;
+        z-index: -1;
+      }
     }
     .btn {
-      margin-top: 33px;
-      width: 100%;
-      height: 52px;
+      margin: 25px auto 0;
+      width: 335px;
+      height: 70px;
       display: flex;
-      justify-content: center;
+      justify-content: space-between;
       align-items: center;
       box-sizing: border-box;
-      padding: 0 43px 0 39px;
       .time1,
       .time10 {
-        width: 138px;
-        height: 52px;
+        width: 315px;
+        height: 70px;
         display: flex;
         flex-direction: column;
-        justify-content: flex-start;
+        justify-content: center;
         align-items: center;
-      }
-      .time1 {
-        margin-right: 15px;
-        background: url("@/assets/activity/newYear/blessing/multiple1.png") no-repeat bottom center;
-        background-size: cover;
+        background: url("@/assets/activity/newYear/blessing/multiple.png") no-repeat bottom center;
+        background-size: 100% 100%;
         > span {
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: bold;
           font-size: 12px;
-          line-height: 17px;
-          text-align: left;
-          color: #ffffff;
-          text-shadow:
-            1px 1px 0px #013666,
-            -1px -1px 0px #013666,
-            -1px 1px 0px #013666,
-            1px -1px 0px #013666;
-          &:nth-child(1) {
-            margin-top: 8px;
-          }
-          &:nth-child(2) {
-            margin-top: -2px;
-          }
+          line-height: 20px;
+          font-weight: bold;
+          color: #fff0c2;
+          filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
         }
       }
-      .time10 {
-        background: url("@/assets/activity/newYear/blessing/multiple10.png") no-repeat bottom center;
-        background-size: cover;
-        > span {
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: bold;
-          font-size: 12px;
-          line-height: 17px;
-          text-align: left;
-          color: #ffe640;
-          text-shadow:
-            1px 1px 0px #572d00,
-            -1px -1px 0px #572d00,
-            -1px 1px 0px #572d00,
-            1px -1px 0px #572d00;
-          &:nth-child(1) {
-            margin-top: 8px;
-          }
-          &:nth-child(2) {
-            margin-top: -2px;
-          }
-        }
+      .button-disabled {
+        filter: grayscale(100%);
       }
     }
     .my-points {
-      min-width: 108px;
-      height: 18px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
-      font-weight: bold;
-      font-size: 12px;
-      color: #fff099;
-      line-height: 18px;
+      width: 100%;
       text-align: center;
-      font-style: normal;
+      font-size: 16px;
+      color: #cbcbcb;
+      line-height: 20px;
+      text-align: center;
     }
   }
   .ranking {
-    width: 100%;
-    height: 998px;
+    width: 368px;
+    height: 661px;
     box-sizing: border-box;
-    padding-top: 40px;
     background: url("@/assets/activity/newYear/blessing/bg_rank.png") no-repeat bottom center;
-    background-size: 375px 958px;
+    background-size: 100% 100%;
     position: relative;
+    box-sizing: border-box;
+    padding-top: 64px;
+    padding-bottom: 32px;
     .btn-reward {
       position: absolute;
-      top: 124px;
-      right: 12px;
-      width: 59px;
-      height: 27px;
-      background: url("@/assets/activity/newYear/blessing/reward.png") no-repeat bottom center;
-      background-size: cover;
+      top: 80px;
+      right: -4px;
+      width: 77px;
+      height: 31px;
+      line-height: 31px;
       z-index: 9;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-weight: bold;
-      font-size: 12px;
-      color: #412702;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      line-height: 12px;
-      padding-bottom: 4px;
-    }
-    .top {
-      width: 100%;
-      height: 362px;
-      position: relative;
-      .top1 {
-        width: 220px;
-        height: 173px;
+      font-size: 14px;
+      color: #fbefff;
+      text-align: end;
+      box-sizing: border-box;
+      padding-inline-end: 12px;
+      // 底图放在伪元素上，方便阿语环境单独水平翻转
+      &::after {
+        content: "";
         position: absolute;
-        top: 8px;
-        left: 50%;
-        transform: translateX(-50%);
-        .avatar-img {
+        inset: 0;
+        background: url("@/assets/activity/newYear/blessing/reward.png") no-repeat bottom center;
+        background-size: cover;
+        z-index: -1;
+      }
+      // 左侧礼物图标
+      &::before {
+        content: "";
+        position: absolute;
+        left: -8px;
+        top: -13px;
+        width: 46px;
+        height: 45px;
+        background: url("@/assets/activity/newYear/blessing/gift.png") no-repeat center center;
+        background-size: contain;
+      }
+    }
+    .rank-list {
+      width: 100%;
+      height: 757px;
+      margin: 0 auto;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      position: relative;
+      .top {
+        width: 100%;
+        height: 470px;
+        position: absolute;
+        top: 0;
+        left: 0;
+        .top1 {
+          width: 333px;
+          height: 264px;
           position: absolute;
-          top: 49px;
-          left: 50%;
-          border-radius: 50%;
-          z-index: 1;
-          transform: translateX(-50%);
-          width: 60px;
-          height: 60px;
-        }
-        .avatar {
-          width: 220px;
-          height: 158px;
-          background: url("@/assets/activity/newYear/blessing/top1.png") no-repeat center center;
-          background-size: cover;
-          position: absolute;
-          z-index: 2;
-          border-radius: 50%;
-          overflow: hidden;
-        }
-        .name {
-          position: absolute;
-          top: 127px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 220px;
-          height: 20px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: bold;
-          font-size: 14px;
-          color: #ffffff;
-          line-height: 20px;
-          text-align: center;
-        }
-        .points {
-          position: absolute;
-          top: 149px;
+          top: 4px;
           left: 50%;
           transform: translateX(-50%);
-          min-width: 107px;
-          height: 24px;
-          background: linear-gradient(180deg, #ba863d 0%, #f9e58d 100%);
-          border-radius: 13px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: bold;
-          font-size: 12px;
-          color: #470110;
-          line-height: 18px;
-          text-align: center;
+          .avatar-img {
+            position: absolute;
+            top: 59px;
+            left: 50%;
+            border-radius: 50%;
+            overflow: hidden;
+            z-index: 1;
+            transform: translateX(-50%);
+            width: 125px;
+            height: 125px;
+          }
+          .avatar {
+            width: 333px;
+            height: 206px;
+            background: url("@/assets/activity/newYear/blessing/top1.png") no-repeat center center;
+            background-size: 100% 100%;
+            position: absolute;
+            z-index: 2;
+            border-radius: 50%;
+            overflow: hidden;
+          }
+          .name {
+            position: absolute;
+            top: 189px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 180px;
+            height: 36px;
+            line-height: 18px;
+            font-size: 14px;
+            color: #ffffff;
+            background: url("@/assets/activity/newYear/blessing/name_text_bg.png") no-repeat center center;
+            background-size: 100% 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+          }
+          .points {
+            position: absolute;
+            top: 225px;
+            left: 50%;
+            transform: translateX(-50%);
+            min-width: 180px;
+            color: #250000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            .points-num {
+              font-size: 18px;
+              line-height: 20px;
+            }
+            .points-label {
+              font-size: 12px;
+              line-height: 20px;
+            }
+          }
+        }
+        .top2,
+        .top3 {
+          position: absolute;
+          width: 173px;
+          height: 233px;
           display: flex;
-          justify-content: center;
+          flex-direction: column;
+          justify-content: flex-start;
           align-items: center;
+          .avatar-img {
+            position: absolute;
+            top: 57px;
+            left: 50%;
+            border-radius: 50%;
+            overflow: hidden;
+            z-index: 1;
+            transform: translateX(-50%);
+            width: 93px;
+            height: 93px;
+          }
+          .avatar {
+            width: 173px;
+            height: 171px;
+            background: url("@/assets/activity/newYear/blessing/top2.png") no-repeat center center;
+            background-size: 100% 100%;
+            position: absolute;
+            z-index: 2;
+            border-radius: 50%;
+            overflow: hidden;
+          }
+          .name {
+            position: absolute;
+            top: 157px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 173px;
+            height: 36px;
+            line-height: 18px;
+            font-size: 14px;
+            color: #ffffff;
+            background: url("@/assets/activity/newYear/blessing/name_text_bg.png") no-repeat center center;
+            background-size: 100% 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+          }
+          .points {
+            position: absolute;
+            top: 193px;
+            left: 50%;
+            transform: translateX(-50%);
+            min-width: 180px;
+            color: #250000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            .points-num {
+              font-size: 18px;
+              line-height: 20px;
+            }
+            .points-label {
+              font-size: 12px;
+              line-height: 20px;
+            }
+          }
+        }
+        .top2 {
+          position: absolute;
+          top: 236px;
+          left: 25px;
+        }
+
+        .top3 {
+          position: absolute;
+          top: 236px;
+          right: 25px;
+          .avatar {
+            background: url("@/assets/activity/newYear/blessing/top3.png") no-repeat center center;
+            background-size: cover;
+          }
         }
       }
-      .top2,
-      .top3 {
+      > .list {
         position: absolute;
-        width: 148px;
-        height: 152px;
+        top: 470px;
+        left: 0;
+        width: 100%;
+        height: auto;
+        margin: 0 auto;
         display: flex;
         flex-direction: column;
         justify-content: flex-start;
         align-items: center;
-        .avatar-img {
-          position: absolute;
-          top: 29px;
-          left: 50%;
-          border-radius: 50%;
-          z-index: 1;
-          transform: translateX(-50%);
-          width: 54px;
-          height: 54px;
-        }
-        .avatar {
-          width: 148px;
-          height: 114px;
-          background: url("@/assets/activity/newYear/blessing/top2.png") no-repeat center center;
-          background-size: cover;
-          position: absolute;
-          z-index: 2;
-          border-radius: 50%;
-          overflow: hidden;
-        }
-        .name {
-          position: absolute;
-          top: 106px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 148px;
-          height: 20px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: bold;
-          font-size: 14px;
-          color: #ffffff;
-          line-height: 20px;
-          text-align: center;
-        }
-        .points {
-          position: absolute;
-          top: 128px;
-          min-width: 107px;
-          height: 24px;
-          background: linear-gradient(180deg, #ba863d 0%, #f9e58d 100%);
-          border-radius: 13px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: bold;
-          font-size: 12px;
-          color: #470110;
-          line-height: 18px;
-          text-align: center;
+        .item {
+          width: 347px;
+          height: 95px;
+          background: url("@/assets/activity/newYear/blessing/bg_rank_item.png") no-repeat bottom center;
+          background-size: 100% 100%;
+          margin-bottom: 10px;
           display: flex;
-          justify-content: center;
+          justify-content: flex-start;
           align-items: center;
-        }
-      }
-      .top2 {
-        position: absolute;
-        top: 194px;
-        left: 25px;
-      }
-
-      .top3 {
-        position: absolute;
-        top: 194px;
-        right: 25px;
-        .avatar {
-          background: url("@/assets/activity/newYear/blessing/top3.png") no-repeat center center;
-          background-size: cover;
-        }
-      }
-    }
-    .rank-list {
-      width: 331px;
-      height: 453px;
-      overflow-y: auto;
-      overflow-x: hidden;
-      .item {
-        width: 331px;
-        height: 70px;
-        background: url("@/assets/activity/newYear/blessing/bg_rank_item.png") no-repeat bottom center;
-        background-size: cover;
-        margin-top: -5px;
-        display: flex;
-        justify-content: flex-start;
-        align-items: center;
-        &:last-child {
-          margin-bottom: 35px;
-        }
-        .sort {
-          width: 20px;
-          height: 20px;
-          border-radius: 50%;
-          background: linear-gradient(180deg, #e9eaa7 0%, #74b117 100%);
-          box-shadow: 0px 2px 4px 0px rgba(0, 0, 0, 0.23);
-          margin: 0 12px 0 14px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: bold;
-          font-size: 12px;
-          color: #386302;
-          line-height: 12px;
-          text-align: center;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-        }
-        .avatar {
-          width: 36px;
-          height: 36px;
-          border: 1px solid #eff4a9;
-          border-radius: 50%;
-          overflow: hidden;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          .avatar-img {
-            width: 36px;
+          .sort {
+            width: 34px;
+            height: 31px;
+            line-height: 31px;
+            margin-inline-start: 12px;
+            margin-inline-end: 5px;
+            font-weight: bold;
+            font-size: 22px;
+            color: #386302;
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            // 99+ 固定按左到右排布，阿语下加号仍在右侧
+            direction: ltr;
+            unicode-bidi: isolate;
+            background: linear-gradient(180deg, #37006c 0%, #420072 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+          }
+          .avatar {
+            position: relative;
+            width: 82px;
+            height: 82px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            // 头像框叠加在头像上层
+            &::before {
+              content: "";
+              position: absolute;
+              inset-inline-start: -2px;
+              top: 0;
+              width: 82px;
+              height: 82px;
+              background: url("@/assets/activity/newYear/blessing/avatar_frame.png") no-repeat center center;
+              background-size: 100% 100%;
+              z-index: 2;
+              pointer-events: none;
+            }
+            .avatar-img {
+              width: 60px;
+              height: 60px;
+              border-radius: 50%;
+              position: relative;
+              z-index: 1;
+            }
+          }
+          .name {
+            margin-inline-start: 5px;
+            width: 128px;
+            height: 20px;
+            line-height: 20px;
+            font-weight: bold;
+            font-size: 12px;
+            text-align: start;
+            color: #250000;
+          }
+          .points {
+            margin-inline-start: 5px;
+            width: 70px;
+            text-align: center;
+            color: #250000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            .points-num {
+              font-size: 18px;
+              line-height: 20px;
+            }
+            .points-label {
+              font-size: 12px;
+              line-height: 20px;
+            }
           }
         }
-        .name {
-          margin-left: 7px;
-          width: 97px;
-          height: 17px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: bold;
-          font-size: 12px;
-          text-align: left;
-          color: #f0fb5d;
-          line-height: 17px;
-        }
-        .name-left {
-          text-align: right;
-          margin-left: 0px;
-          margin-right: 7px;
-        }
-        .points {
-          margin-right: 14px;
-          width: 135px;
-          text-align: right;
-          height: 17px;
-          color: #a4ea93;
-          line-height: 17px;
-          text-shadow:
-            1px 1px 0px #004b2c,
-            -1px -1px 0px #004b2c,
-            -1px 1px 0px #004b2c,
-            1px -1px 0px #004b2c;
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: bold;
-          font-size: 12px;
-        }
-        .points-left {
-          text-align: left;
-          padding-left: 20px;
-        }
       }
     }
-    .my-rank {
-      position: absolute;
-      top: 871px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 341px;
-      height: 72px;
-      background: url("@/assets/activity/newYear/blessing/my.png") no-repeat bottom center;
-      background-size: cover;
+  }
+  .my-rank {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    height: 110px;
+    background: url("@/assets/activity/newYear/blessing/my.png") no-repeat bottom center;
+    background-size: 404px 110px;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    .sort {
+      margin-inline-start: 9px;
+      width: 49px;
+      height: 32px;
+      background: linear-gradient(180deg, #0062cb 0%, #156fff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-weight: bold;
+      font-size: 22px;
+      line-height: 32px;
+      letter-spacing: 0;
+      text-align: center;
       display: flex;
-      justify-content: flex-start;
+      justify-content: center;
       align-items: center;
-      .sort {
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        background: linear-gradient(180deg, #e9eaa7 0%, #f0fb5d 100%);
-        box-shadow: 0px 2px 4px 0px rgba(0, 0, 0, 0.23);
-        margin: 0 11px 0 15px;
-        font-family:
-          PingFangSC,
-          PingFang SC;
-        font-weight: bold;
-        font-size: 12px;
-        color: #634802;
-        line-height: 12px;
-        text-align: center;
-        display: flex;
-        justify-content: center;
-        align-items: center;
+      // 99+ 固定按左到右排布，阿语下加号仍在右侧
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    .avatar {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 82px;
+        height: 82px;
+        background: url("@/assets/activity/newYear/blessing/avatar_frame.png") no-repeat center center;
+        background-size: 100% 100%;
+        z-index: 2;
+        pointer-events: none;
       }
-      .avatar {
-        width: 36px;
-        height: 36px;
-        border: 1px solid #eff4a9;
+      .avatar-img {
+        width: 60px;
+        height: 60px;
         border-radius: 50%;
         overflow: hidden;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        .avatar-img {
-          width: 36px;
-        }
+        position: relative;
+        z-index: 1;
       }
-      .name {
-        margin-left: 7px;
-        width: 97px;
-        height: 17px;
-        font-family:
-          PingFangSC,
-          PingFang SC;
-        font-weight: bold;
+    }
+    .name {
+      margin-inline-start: 5px;
+      width: 140px;
+      height: 21px;
+      line-height: 21px;
+      font-size: 18px;
+      text-align: start;
+      color: #250000;
+    }
+    .points {
+      margin-inline-start: 5px;
+      width: 70px;
+      color: #250000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      .points-num {
+        font-size: 18px;
+        line-height: 20px;
+      }
+      .points-label {
         font-size: 12px;
-        text-align: left;
-        color: #f0fb5d;
-        line-height: 17px;
-      }
-      .name-left {
-        text-align: right;
-        margin-left: 0px;
-        margin-right: 7px;
-      }
-      .points {
-        margin-right: 14px;
-        width: 135px;
-        text-align: right;
-        height: 17px;
-        color: #f0fb5d;
-        line-height: 17px;
-        text-shadow:
-          1px 1px 0px #613c01,
-          -1px -1px 0px #613c01,
-          -1px 1px 0px #613c01,
-          1px -1px 0px #613c01;
-        font-family:
-          PingFangSC,
-          PingFang SC;
-        font-weight: bold;
-        font-size: 12px;
-      }
-      .points-left {
-        text-align: left;
-        padding-left: 20px;
+        line-height: 20px;
       }
     }
   }
 
   // 标题
-  .event-gift,
   .prayers,
   .ranking {
     display: flex;
@@ -1121,25 +1229,61 @@ onMounted(async () => {
     justify-content: flex-start;
     align-items: center;
     > .title {
-      width: 100%;
-      height: 94px;
-      margin-top: -40px;
+      position: absolute;
+      width: 226px;
+      height: 46px;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
       display: flex;
       justify-content: center;
       align-items: center;
-      background: url("@/assets/activity/newYear/sign_reward_title.png") no-repeat bottom center;
-      background-size: cover;
+      background: url("@/assets/activity/newYear/blessing/prayers_title.png") no-repeat bottom center;
+      background-size: 100% 100%;
+      font-size: 18px;
+      font-weight: bold;
+      line-height: 46px;
       > span {
-        font-family:
-          PingFangSC,
-          PingFang SC;
-        font-weight: 600;
-        font-size: 16px;
-        color: #ffe638;
-        line-height: 22px;
-        text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.24);
+        font-weight: bold;
+        font-size: 19px;
+        line-height: 44px;
         text-align: center;
+        background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
       }
+    }
+  }
+  .ranking {
+    > .title {
+      top: 17px;
+      background: url("@/assets/activity/newYear/blessing/rank_title.png") no-repeat bottom center;
+      background-size: 100% 100%;
+    }
+  }
+  // 阿拉伯语镜像适配：记录/奖励按钮挂到左侧，礼物图标换到文字另一侧
+  &.is-ar {
+    .btn-record,
+    .btn-reward {
+      right: auto;
+      left: -4px;
+      text-align: left;
+      // 阿语下 rtl 会把逻辑内边距翻到右侧，这里改用物理方向，保证文字离左侧 12px
+      padding-left: 12px;
+      padding-right: 0;
+    }
+    .btn-reward::before {
+      // 阿语下按钮底图翻转、文字靠左，礼物 icon 镜像到按钮右端
+      inset-inline-start: auto;
+      left: auto;
+      right: -18px;
+    }
+    // 按钮底图水平翻转（文字不翻转）
+    .btn-record::before,
+    .btn-reward::after {
+      transform: scaleX(-1);
     }
   }
   .text-line-hide {

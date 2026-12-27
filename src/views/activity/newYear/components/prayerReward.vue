@@ -88,10 +88,7 @@ const closeModal = () => {
     .title {
       width: 300px;
       height: 28px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
-      font-weight: 600;
+      font-weight: bold;
       font-size: 20px;
       line-height: 28px;
       text-align: center;
@@ -135,9 +132,6 @@ const closeModal = () => {
           > .text {
             width: 80px;
             height: 18px;
-            font-family:
-              PingFangSC,
-              PingFang SC;
             font-weight: bold;
             font-size: 14px;
             color: #493300;

@@ -281,10 +281,7 @@ onMounted(() => {
       background: url("@/assets/activity/newYear/sign_reward_title.png") no-repeat bottom center;
       background-size: cover;
       > span {
-        font-family:
-          PingFangSC,
-          PingFang SC;
-        font-weight: 600;
+        font-weight: bold;
         font-size: 16px;
         color: #ffe638;
         line-height: 22px;
@@ -295,10 +292,6 @@ onMounted(() => {
     .text {
       width: 280px;
       height: 40px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
-      font-weight: 400;
       font-size: 12px;
       color: #fff099;
       line-height: 20px;
@@ -324,10 +317,7 @@ onMounted(() => {
         height: 48px;
         background: url("@/assets/activity/newYear/rank/tab_hide.png") no-repeat bottom center;
         background-size: cover;
-        font-family:
-          PingFangSC,
-          PingFang SC;
-        font-weight: 600;
+        font-weight: bold;
         font-size: 16px;
         color: #fff099;
         line-height: 22px;
@@ -387,10 +377,7 @@ onMounted(() => {
           height: 32px;
           background: url("@/assets/activity/newYear/rank/top_text.png") no-repeat bottom center;
           background-size: cover;
-          font-family:
-            PingFangSC,
-            PingFang SC;
-          font-weight: 600;
+          font-weight: bold;
           font-size: 14px;
           color: #faee28;
           line-height: 20px;
@@ -443,9 +430,6 @@ onMounted(() => {
               background: linear-gradient(180deg, #f8d888 0%, #ecaa41 100%);
               border-radius: 13px;
               margin-top: 7px;
-              font-family:
-                PingFangSC,
-                PingFang SC;
               font-weight: bold;
               font-size: 12px;
               color: #470110;
@@ -517,9 +501,6 @@ onMounted(() => {
             box-sizing: border-box;
             padding: 0 10px;
             height: 22px;
-            font-family:
-              PingFangSC,
-              PingFang SC;
             font-weight: bold;
             font-size: 16px;
             color: #533500;
@@ -550,9 +531,6 @@ onMounted(() => {
             }
             > span {
               height: 18px;
-              font-family:
-                PingFangSC,
-                PingFang SC;
               font-weight: bold;
               font-size: 12px;
               color: #470110;
@@ -608,9 +586,6 @@ onMounted(() => {
             box-sizing: border-box;
             padding: 0 10px;
             height: 22px;
-            font-family:
-              PingFangSC,
-              PingFang SC;
             font-weight: bold;
             font-size: 16px;
             color: #533500;
@@ -641,9 +616,6 @@ onMounted(() => {
             }
             > span {
               height: 18px;
-              font-family:
-                PingFangSC,
-                PingFang SC;
               font-weight: bold;
               font-size: 12px;
               color: #470110;
@@ -694,9 +666,6 @@ onMounted(() => {
             width: 39px;
             height: 20px;
             margin-right: 5px;
-            font-family:
-              PingFangSC,
-              PingFang SC;
             font-weight: bold;
             font-size: 14px;
             color: #f0fb5d;
@@ -725,9 +694,6 @@ onMounted(() => {
           .name {
             width: 139px;
             height: 20px;
-            font-family:
-              PingFangSC,
-              PingFang SC;
             font-weight: bold;
             font-size: 14px;
             color: #ffffff;
@@ -748,9 +714,6 @@ onMounted(() => {
               margin-right: 4px;
             }
             > span {
-              font-family:
-                PingFangSC,
-                PingFang SC;
               font-weight: bold;
               font-size: 14px;
               color: #fff099;
@@ -782,9 +745,6 @@ onMounted(() => {
           width: 41px;
           height: 20px;
           margin-right: 5px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
           font-weight: bold;
           font-size: 14px;
           color: #f0fb5d;
@@ -813,9 +773,6 @@ onMounted(() => {
         .name {
           width: 139px;
           height: 20px;
-          font-family:
-            PingFangSC,
-            PingFang SC;
           font-weight: bold;
           font-size: 14px;
           color: #ffffff;
@@ -836,9 +793,6 @@ onMounted(() => {
             margin-right: 4px;
           }
           > span {
-            font-family:
-              PingFangSC,
-              PingFang SC;
             font-weight: bold;
             font-size: 14px;
             color: #fff099;

@@ -84,9 +84,6 @@ const confirm = () => {
     .text {
       width: 255px;
       height: 60px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-weight: bold;
       font-size: 16px;
       color: #fff099;
@@ -111,9 +108,6 @@ const confirm = () => {
         display: flex;
         justify-content: center;
         align-items: center;
-        font-family:
-          PingFangSC,
-          PingFang SC;
         font-weight: bold;
         font-size: 16px;
         line-height: 22px;

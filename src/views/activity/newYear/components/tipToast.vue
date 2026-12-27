@@ -69,9 +69,6 @@ const closeModal = () => {
       width: 255px;
       min-height: 60px;
       overflow-y: auto;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-size: 14px;
       color: #fff099;
       line-height: 20px;

@@ -516,6 +516,7 @@
     "prayerReward": "مكافأة الأمنية",
     "time1": "مرة واحدة",
     "points": "{number} نقطة",
+    "pointsLabel": "نقاط",
     "time10": "10 مرات",
     "myPointsNumber": "نقاطي: {number}",
     "prayerDayRanking": "تصنيف الأمنيات اليومي",

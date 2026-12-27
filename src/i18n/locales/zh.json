@@ -516,6 +516,7 @@
     "prayerReward": "祈福奖励",
     "time1": "1 次",
     "points": "{number} 积分",
+    "pointsLabel": "积分",
     "time10": "10 次",
     "myPointsNumber": "我的积分: {number}",
     "prayerDayRanking": "祈福日榜",

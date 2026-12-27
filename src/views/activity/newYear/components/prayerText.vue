@@ -134,10 +134,7 @@ onMounted(() => {
     .title {
       width: 181px;
       height: 56px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
-      font-weight: 600;
+      font-weight: bold;
       font-size: 20px;
       color: #fef188;
       line-height: 28px;
@@ -166,9 +163,6 @@ onMounted(() => {
         box-shadow: 0px 2px 4px 0px rgba(0, 0, 0, 0.24);
         border-radius: 13px;
         border: 1px solid #65b050;
-        font-family:
-          PingFangSC,
-          PingFang SC;
         font-weight: bold;
         font-size: 13px;
         color: #ffef74;
@@ -201,9 +195,6 @@ onMounted(() => {
       width: 257px;
       height: 291px;
       overflow-y: auto;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-size: 14px;
       color: #fff099;
       line-height: 20px;
@@ -225,9 +216,6 @@ onMounted(() => {
         display: flex;
         justify-content: center;
         align-items: center;
-        font-family:
-          PingFangSC,
-          PingFang SC;
         font-weight: bold;
         font-size: 12px;
         line-height: 22px;

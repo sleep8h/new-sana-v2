@@ -125,7 +125,6 @@ onBeforeUnmount(() => {
       .num {
         position: relative;
         z-index: 1;
-        font-family: DIN-BlackItalic, D-DIN, D-DIN, PingFangSC, system-ui, Avenir, Helvetica, Arial, sans-serif;
         font-weight: bold;
         font-size: 32px;
         line-height: 38px;
@@ -137,15 +136,6 @@ onBeforeUnmount(() => {
       .label {
         position: relative;
         z-index: 1;
-        font-family:
-          Readex Pro,
-          PingFangSC,
-          PingFang SC,
-          system-ui,
-          Avenir,
-          Helvetica,
-          Arial,
-          sans-serif;
         font-size: 12px;
         line-height: 17px;
         color: #c3784a;

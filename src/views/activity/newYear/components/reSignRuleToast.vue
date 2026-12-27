@@ -1,13 +1,13 @@
 <!-- 补签规则弹窗 -->
 <template>
-  <div class="toast" v-if="isShow">
-    <div class="toast-mask" @click="closeModal"></div>
+  <div class="toast" v-if="isShow" @click.self="closeModal">
     <div class="toast-content">
-      <div class="title">{{ $t("newYear.reSignRules") }}</div>
+      <div class="title">
+        <span>{{ $t("newYear.reSignRules") }}</span>
+      </div>
       <div class="content">
         <p>{{ $t("newYear.reSignRulesText") }}</p>
       </div>
-      <div class="toast-close" @click="closeModal"></div>
     </div>
   </div>
 </template>
@@ -46,63 +46,51 @@ const closeModal = () => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  .toast-mask {
-    width: 100vw;
-    height: 100vh;
-    background: rgba(0, 0, 0, 0.75);
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 9999;
-  }
+  background: rgba(0, 0, 0, 0.55);
   .toast-content {
-    position: fixed;
+    position: relative;
     z-index: 10000;
-    width: 100%;
-    height: 469px;
+    width: 308px;
+    height: 408px;
     background: url("@/assets/activity/newYear/components/bg_rule.png") no-repeat center center;
-    background-size: cover;
+    background-size: 100% 100%;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
+    justify-content: center;
     align-items: center;
+    position: relative;
+    box-sizing: border-box;
+    padding: 60px 34px;
     .title {
-      height: 28px;
-      font-family:
-        PingFangSC,
-        PingFang SC;
-      font-weight: 600;
+      position: absolute;
+      top: -17px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 165px;
+      height: 33px;
+      line-height: 33px;
+      font-weight: bold;
       font-size: 20px;
       line-height: 28px;
       text-align: center;
-      margin: 105px auto 10px;
-      color: #fef188;
-      text-shadow:
-        1px 1px 0px #8a5e02,
-        -1px -1px 0px #8a5e02,
-        -1px 1px 0px #8a5e02,
-        1px -1px 0px #8a5e02;
+      background: url("@/assets/activity/newYear/components/bg_rule_title.png") no-repeat center center;
+      background-size: 100% 100%;
+      > span {
+        background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+      }
     }
     .content {
       width: 257px;
       height: 291px;
       overflow-y: auto;
-      font-family:
-        PingFangSC,
-        PingFang SC;
       font-size: 14px;
-      color: #fff099;
+      color: #120047;
       line-height: 20px;
-      text-align: left;
-    }
-    .toast-close {
-      position: absolute;
-      top: 48px;
-      right: 25px;
-      width: 34px;
-      height: 34px;
-      background: url("@/assets/activity/newYear/components/toast_close.png") no-repeat center center;
-      background-size: cover;
+      text-align: start;
     }
   }
 }
