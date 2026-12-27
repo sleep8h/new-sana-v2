@@ -57,32 +57,40 @@ const closeModal = () => {
   .toast-content {
     position: fixed;
     z-index: 10000;
-    width: 100%;
-    height: 358px;
-    background: url("@/assets/activity/newYear/components/tip.png") no-repeat center center;
-    background-size: cover;
+    width: 304px;
+    height: 301px;
+    background: url("@/assets/activity/newYear/components/bg_tip.png") no-repeat center center;
+    background-size: 100% 100%;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
+    justify-content: center;
     align-items: center;
     .content {
       width: 255px;
       min-height: 60px;
       overflow-y: auto;
       font-size: 14px;
-      color: #fff099;
       line-height: 20px;
       text-align: center;
-      margin-top: 179px;
+      background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 2px rgba(#000000, 0.55));
     }
     .toast-close {
       position: absolute;
-      top: 48px;
-      right: 25px;
-      width: 34px;
-      height: 34px;
+      top: -26px;
+      right: -33px;
+      left: auto;
+      width: 41px;
+      height: 43px;
       background: url("@/assets/activity/newYear/components/toast_close.png") no-repeat center center;
       background-size: cover;
+      html[dir="rtl"] & {
+        right: auto;
+        left: -33px;
+      }
     }
   }
 }

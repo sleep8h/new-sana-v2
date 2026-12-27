@@ -3,12 +3,18 @@
   <div class="toast" v-if="isShow">
     <div class="toast-mask" @click="closeModal"></div>
     <div class="toast-content">
-      <div class="title">{{ $t("newYear.reSignRewardTitle") }}</div>
-      <div class="sub-title">{{ $t("newYear.gotRewards") }}</div>
+      <div class="title">
+        <span>{{ $t("newYear.reSignRewardTitle") }}</span>
+      </div>
+      <div class="sub-title">
+        <span>{{ $t("newYear.gotRewards") }}</span>
+      </div>
       <div class="content">
         <div class="list">
           <div class="item" v-for="(item, index) in list" :key="index">
-            <img class="gift-img" :src="item.rewardUrl" alt="" />
+            <div class="gift-img">
+              <img :src="item.rewardUrl" alt="" />
+            </div>
             <sanaAutoText class="text" :key="new Date().getTime()">
               {{ `${item.rewardName}*${item.giftNum}` }}
             </sanaAutoText>
@@ -76,70 +82,73 @@ const closeModal = () => {
   .toast-content {
     position: fixed;
     z-index: 10000;
-    width: 100%;
-    height: 358px;
-    background: url("@/assets/activity/newYear/components/tip.png") no-repeat center center;
-    background-size: 375px 358px;
+    width: 304px;
+    height: 301px;
+    background: url("@/assets/activity/newYear/components/bg_prayerReward1.png") no-repeat center center;
+    background-size: 100% 100%;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     align-items: center;
-    .title {
-      width: 300px;
-      height: 28px;
+    .title,
+    .sub-title {
+      width: 250px;
+      height: 23px;
       font-weight: bold;
-      font-size: 20px;
-      line-height: 28px;
+      font-size: 19px;
+      line-height: 23px;
       text-align: center;
-      color: #fef188;
-      text-shadow:
-        1px 1px 0px #8a5e02,
-        -1px -1px 0px #8a5e02,
-        -1px 1px 0px #8a5e02,
-        1px -1px 0px #8a5e02;
-      margin: 109px auto 4px;
+      margin: 41px auto 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      > span {
+        background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
+      }
     }
     .sub-title {
-      width: 255px;
-      height: 20px;
-      font-weight: bold;
-      font-size: 16px;
-      color: #fff099;
-      line-height: 20px;
-      text-align: center;
-      margin-bottom: 17px;
+      margin: 0 auto 17px;
     }
     .content {
       .list {
-        width: 100%;
+        width: 136px;
+        height: 145px;
         overflow-y: auto;
-        box-sizing: border-box;
-        padding: 0 45px 0 56px;
         display: flex;
-        flex-wrap: wrap;
-        justify-content: flex-start;
-        align-items: flex-start;
+        justify-content: center;
+        align-items: center;
         .item {
-          width: 101px;
-          height: 133px;
-          background: url("@/assets/activity/newYear/components/bg_sign_reward_item.png") no-repeat center center;
-          background-size: cover;
+          width: 136px;
+          height: 145px;
           display: flex;
           flex-direction: column;
-          justify-content: flex-start;
+          justify-content: center;
           align-items: center;
           > .gift-img {
-            width: 70px;
-            height: 70px;
-            margin: 16px auto 14px;
+            width: 136px;
+            height: 110px;
+            margin: 0 auto 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            > img {
+              max-width: 100%;
+              max-height: 100%;
+              width: auto;
+              height: auto;
+              object-fit: contain;
+            }
           }
           > .text {
-            width: 101px;
-            height: 18px;
+            width: 136px;
             font-weight: bold;
-            font-size: 14px;
-            color: #493300;
-            line-height: 18px;
+            font-size: 16px;
+            color: #fff0c2;
+            line-height: 20px;
             text-align: center;
           }
         }
@@ -147,12 +156,17 @@ const closeModal = () => {
     }
     .toast-close {
       position: absolute;
-      top: 48px;
-      right: 25px;
-      width: 34px;
-      height: 34px;
-      background: url("@/assets/activity/newYear/components/toast_close.png") no-repeat center center;
+      top: 16px;
+      left: auto;
+      right: 12px;
+      width: 41px;
+      height: 43px;
+      background: url("@/assets/activity/newYear/components/bg_prayerReward1_close.png") no-repeat center center;
       background-size: cover;
+      html[dir="rtl"] & {
+        right: auto;
+        left: 12px;
+      }
     }
   }
 }

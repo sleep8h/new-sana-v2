@@ -5,10 +5,9 @@
     <div class="toast-content">
       <div class="text">{{ $t("newYear.backSignatureRecharge") }}</div>
       <div class="btn">
-        <div class="confirm" @click="confirm">{{ $t("newYear.confirm") }}</div>
+        <div class="confirm" @click="confirm">{{ $t("newYear.recharge") }}</div>
         <div class="cancel" @click="closeModal">{{ $t("newYear.cancel") }}</div>
       </div>
-      <div class="toast-close" @click="closeModal"></div>
     </div>
   </div>
 </template>
@@ -72,72 +71,59 @@ const confirm = () => {
   }
   .toast-content {
     position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
     z-index: 10000;
-    width: 100%;
-    height: 358px;
-    background: url("@/assets/activity/newYear/components/tip.png") no-repeat center center;
-    background-size: cover;
+    // 底板 bg_back_signature.png 为 550×517 的 2 倍图，展示尺寸 275×258
+    width: 275px;
+    height: 228px;
+    background: url("@/assets/activity/newYear/components/bg_back_signature.png") no-repeat center center;
+    background-size: 100% 100%;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     align-items: center;
     .text {
-      width: 255px;
-      height: 60px;
+      width: 207px;
       font-weight: bold;
-      font-size: 16px;
-      color: #fff099;
+      font-size: 15px;
+      color: #120047;
       line-height: 20px;
       text-align: center;
       font-style: normal;
-      margin: 161px auto 31px;
+      margin: 30px auto 0;
     }
     .btn {
-      width: 100%;
-      padding: 0 53px 0 49px;
+      width: 250px;
+      height: 56px;
+      margin-top: 40px;
+      margin-bottom: 20px;
       box-sizing: border-box;
       display: flex;
-      justify-content: center;
+      justify-content: space-between;
       align-items: center;
       .confirm,
       .cancel {
-        width: 135px;
-        height: 46px;
+        // 按钮底图 confirm.png / cancel.png 为 251×113 的 2 倍图，展示尺寸 125×56
+        width: 125px;
+        height: 56px;
         background: url("@/assets/activity/newYear/components/confirm.png") no-repeat center center;
-        background-size: cover;
+        background-size: 100% 100%;
         display: flex;
         justify-content: center;
         align-items: center;
         font-weight: bold;
-        font-size: 16px;
-        line-height: 22px;
+        font-size: 12px;
+        line-height: 20px;
         text-align: center;
-        color: #ffffd8;
-        text-shadow:
-          1px 1px 0px #473800,
-          -1px -1px 0px #473800,
-          -1px 1px 0px #473800,
-          1px -1px 0px #473800;
+        color: #fff0c2;
+        filter: drop-shadow(0px 2px 2px rgba(#000000, 0.55));
       }
       .cancel {
         background: url("@/assets/activity/newYear/components/cancel.png") no-repeat center center;
-        background-size: cover;
-        color: #e2fbcf;
-        text-shadow:
-          1px 1px 0px #1a6301,
-          -1px -1px 0px #1a6301,
-          -1px 1px 0px #1a6301,
-          1px -1px 0px #1a6301;
+        background-size: 100% 100%;
       }
-    }
-    .toast-close {
-      position: absolute;
-      top: 48px;
-      right: 25px;
-      width: 34px;
-      height: 34px;
-      background: url("@/assets/activity/newYear/components/toast_close.png") no-repeat center center;
-      background-size: cover;
     }
   }
 }

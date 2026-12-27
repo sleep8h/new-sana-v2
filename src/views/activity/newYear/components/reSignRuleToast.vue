@@ -8,6 +8,7 @@
       <div class="content">
         <p>{{ $t("newYear.reSignRulesText") }}</p>
       </div>
+      <div class="toast-close" @click="closeModal"></div>
     </div>
   </div>
 </template>
@@ -50,9 +51,9 @@ const closeModal = () => {
   .toast-content {
     position: relative;
     z-index: 10000;
-    width: 308px;
-    height: 408px;
-    background: url("@/assets/activity/newYear/components/bg_rule.png") no-repeat center center;
+    width: 275px;
+    height: 258px;
+    background: url("@/assets/activity/newYear/components/bg_rule_sign.png") no-repeat center center;
     background-size: 100% 100%;
     display: flex;
     flex-direction: column;
@@ -60,37 +61,39 @@ const closeModal = () => {
     align-items: center;
     position: relative;
     box-sizing: border-box;
-    padding: 60px 34px;
+    padding: 37px 25px;
     .title {
-      position: absolute;
-      top: -17px;
-      left: 50%;
-      transform: translateX(-50%);
       width: 165px;
-      height: 33px;
-      line-height: 33px;
+      height: 18px;
+      line-height: 18px;
       font-weight: bold;
-      font-size: 20px;
-      line-height: 28px;
+      font-size: 15px;
       text-align: center;
-      background: url("@/assets/activity/newYear/components/bg_rule_title.png") no-repeat center center;
-      background-size: 100% 100%;
-      > span {
-        background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-        filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
-      }
+      color: #120047;
     }
     .content {
-      width: 257px;
+      margin-top: 18px;
+      width: 100%;
       height: 291px;
       overflow-y: auto;
-      font-size: 14px;
+      font-size: 15px;
       color: #120047;
       line-height: 20px;
       text-align: start;
+    }
+    .toast-close {
+      position: absolute;
+      top: 5px;
+      left: auto;
+      right: 6px;
+      width: 47px;
+      height: 49px;
+      background: url("@/assets/activity/newYear/components/bg_rule_sign_close.png") no-repeat center center;
+      background-size: 100% 100%;
+      html[dir="rtl"] & {
+        left: 6px;
+        right: auto;
+      }
     }
   }
 }

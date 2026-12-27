@@ -6,38 +6,6 @@
         <span>{{ $t("newYear.lightUpGiftBox") }}</span>
       </div>
       <div class="text">{{ $t("newYear.giftBoxText") }}</div>
-      <div class="my-new-moon">{{ $t("newYear.myStarlight", { number: signModule.moonBalance }) }}</div>
-      <div class="line" :class="{ 'line-ar': store.language === 'ar' }">
-        <div class="line-bg">
-          <div class="line-bg-cur" :style="`height: ${heightFn()}`">
-            <div class="line-bg-show"></div>
-          </div>
-        </div>
-        <div class="lv">
-          <div class="item" v-for="(item, index) in lampList" :key="index">
-            <div class="lv-img">
-              <span>{{ `Lv${item.lampLevel}` }}</span>
-            </div>
-            <div class="lv-number">
-              <img src="@/assets/activity/newYear/light/bg_line_item.png" alt="" />
-              <span>{{ item.moonNumber }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="lamp-gift-list" :class="{ 'lamp-gift-list-ar': store.language === 'ar' }">
-        <div class="list" v-for="(item, index) in lampGiftList" :key="index">
-          <div class="item" v-for="(items, indexs) in item" :key="indexs">
-            <div class="gift-img">
-              <img :src="items.rewardUrl" alt="" />
-            </div>
-            <!-- <div class="gift-name">{{ `${items.rewardName}*${items.rewardValue}` }}</div> -->
-            <sanaAutoText class="gift-name" :key="new Date().getTime()" v-if="items.rewardName">
-              {{ `${items.rewardName}*${items.rewardValue}` }}
-            </sanaAutoText>
-          </div>
-        </div>
-      </div>
       <div class="hall-of-fame" @click="hallOfFameFn">
         <div class="left">
           <div class="avatar-list">
@@ -53,6 +21,36 @@
         </div>
         <img src="@/assets/activity/newYear/light/lamp-right.png" alt="" class="right-icon" />
       </div>
+      <div class="line">
+        <div class="line-bg">
+          <div class="line-bg-cur" :style="`height: ${heightFn()}`">
+            <div class="line-bg-show"></div>
+          </div>
+        </div>+
+      </div>
+      <div class="light-star">
+        <img :src="lightStar" alt="" />
+      </div>
+      <div class="my-new-moon">
+        <span class="label">{{ $t("newYear.myStarlightLabel") }}</span>
+        <span class="value">{{ signModule.moonBalance }}</span>
+      </div>
+      <div class="level-list">
+        <div
+          class="level-item"
+          v-for="(item, index) in levelList"
+          :key="index"
+          :style="{ insetInlineStart: `${levelPos[index].start}px`, top: `${levelPos[index].top}px` }"
+        >
+          <div class="lv-label">{{ `LV${item.lampLevel}` }}</div>
+          <div class="gift-img">
+            <img :src="item.giftImg" alt="" v-if="item.giftImg" />
+          </div>
+          <div class="lv-number">
+            <span>{{ item.moonNumber }}</span>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="task">
       <div class="title">
@@ -65,7 +63,6 @@
               {{ `${store.language === "ar" ? item.descAr : item.descEn}` }}
             </div>
             <div class="number">
-              <img src="@/assets/activity/newYear/light/bg_line_item.png" alt="" />
               <span>{{ item.exp }}</span>
             </div>
           </div>
@@ -79,7 +76,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { showToast } from "vant";
 import "swiper/swiper-bundle.css";
@@ -87,22 +84,31 @@ import { get, postFormData } from "@/utils/http.js";
 import { useMainStore } from "@/pinia/index.js";
 import tipToast from "@/views/activity/newYear/components/tipToast.vue";
 import hallOfFame from "@/views/activity/newYear/components/hallOfFame.vue";
+import box1 from "@/assets/activity/newYear/light/box1.png";
+import box2 from "@/assets/activity/newYear/light/box2.png";
+import box3 from "@/assets/activity/newYear/light/box3.png";
+import box4 from "@/assets/activity/newYear/light/box4.png";
+import box5 from "@/assets/activity/newYear/light/box5.png";
+import box6 from "@/assets/activity/newYear/light/box6.png";
+import box7 from "@/assets/activity/newYear/light/box7.png";
+import box8 from "@/assets/activity/newYear/light/box8.png";
+import lightStar from "@/assets/activity/newYear/light/light.png";
 // 定义emit
 const emit = defineEmits(["timeChange"]);
 
 const { t } = useI18n();
 const store = useMainStore();
 const signModule = ref({});
-// 新年礼盒 8 个等级所需星光数（TODO: 按新年设计稿替换，改这里即可，进度条高度会自动换算）
+// 新年礼盒 8 个等级所需星光数（TODO: 按新年设计稿替换，改这里即可）
 const lampList = ref([
-  { lampLevel: 8, moonNumber: 1500 },
-  { lampLevel: 7, moonNumber: 1000 },
-  { lampLevel: 6, moonNumber: 700 },
-  { lampLevel: 5, moonNumber: 500 },
-  { lampLevel: 4, moonNumber: 300 },
-  { lampLevel: 3, moonNumber: 200 },
-  { lampLevel: 2, moonNumber: 100 },
-  { lampLevel: 1, moonNumber: 30 },
+  { lampLevel: 8, moonNumber: 800 },
+  { lampLevel: 7, moonNumber: 600 },
+  { lampLevel: 6, moonNumber: 400 },
+  { lampLevel: 5, moonNumber: 300 },
+  { lampLevel: 4, moonNumber: 200 },
+  { lampLevel: 3, moonNumber: 100 },
+  { lampLevel: 2, moonNumber: 50 },
+  { lampLevel: 1, moonNumber: 15 },
 ]);
 const taskVOList = ref([]);
 const lampGiftList = ref([]);
@@ -110,6 +116,33 @@ const curTab = ref(1);
 const tipShow = ref(false);
 const hallOfFameShow = ref(false);
 const lampFullUsers = ref([]);
+
+// 档位卡片在面板内的位置：LV1 居中、LV2~LV7 左右交错、LV8 居中
+// 卡片宽 137，居中 start = (368 - 137) / 2 = 115.5
+const levelPos = [
+  { start: 116, top: 236 },
+  { start: 34, top: 366 },
+  { start: 197, top: 366 },
+  { start: 34, top: 500 },
+  { start: 197, top: 500 },
+  { start: 34, top: 634 },
+  { start: 197, top: 634 },
+  { start: 116, top: 768 },
+];
+
+// 各档位对应的礼盒图，键为 lampLevel
+const boxImages = { 1: box1, 2: box2, 3: box3, 4: box4, 5: box5, 6: box6, 7: box7, 8: box8 };
+
+// 按 LV1 → LV8 展示，礼盒图取对应档位的静态资源
+const levelList = computed(() =>
+  lampList.value
+    .slice()
+    .sort((a, b) => a.lampLevel - b.lampLevel)
+    .map((item) => ({
+      ...item,
+      giftImg: boxImages[item.lampLevel],
+    })),
+);
 
 const hallOfFameFn = () => {
   if (lampFullUsers.value.length === 0) {
@@ -182,24 +215,15 @@ const getActivityNewYear2026List = async () => {
   }
 };
 
-// 档位间距固定 149px、首档起点 71.5px，星光数变化后进度条高度按档位区间自动线性插值
-const LEVEL_GAP = 149;
-const LEVEL_BASE = 71.5;
+// 光柱总高 670px，按当前星光数占最高档所需星光数的比例填充
+const LINE_HEIGHT = 670;
 
 const heightFn = () => {
   const moon = signModule.value.moonBalance || 0;
-  // 按星光数从小到大排序，兼容 lampList 的展示顺序
-  const thresholds = lampList.value.map((item) => item.moonNumber).sort((a, b) => a - b);
-  const maxLevel = thresholds[thresholds.length - 1];
-  if (moon >= maxLevel) return "98%";
-  if (moon < thresholds[0]) return (moon / thresholds[0]) * LEVEL_BASE + "px";
-  for (let i = 0; i < thresholds.length - 1; i++) {
-    if (moon >= thresholds[i] && moon < thresholds[i + 1]) {
-      const ratio = (moon - thresholds[i]) / (thresholds[i + 1] - thresholds[i]);
-      return ratio * LEVEL_GAP + LEVEL_BASE + LEVEL_GAP * i + "px";
-    }
-  }
-  return "0px";
+  const maxLevel = Math.max(...lampList.value.map((item) => item.moonNumber));
+  if (!maxLevel) return "0px";
+  const ratio = Math.min(moon / maxLevel, 1);
+  return ratio * LINE_HEIGHT + "px";
 };
 
 onMounted(() => {
@@ -212,241 +236,137 @@ onMounted(() => {
 <style lang="scss" scoped>
 .new-year-gift-box {
   width: 100%;
-  height: 2263px;
+  height: 1678px;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   align-items: center;
   text-align: center;
   .lamp {
-    width: 100%;
-    height: 1564px;
+    width: 368px;
+    height: 970px;
     box-sizing: border-box;
-    padding-top: 40px;
-    background: url("@/assets/activity/newYear/light/bg_lamp.png") no-repeat bottom center;
-    background-size: 100% 1542px;
-    margin-bottom: 15px;
+    padding-top: 56px;
+    background: url("@/assets/activity/newYear/light/bg_giftbox.png") no-repeat bottom center;
+    background-size: 100% 100%;
+    margin-top: 35px;
+    margin-bottom: 35px;
     position: relative;
-    .title {
-      margin-top: -22px;
-    }
     .text {
-      width: 298px;
-      height: 120px;
-      font-size: 14px;
+      width: 311px;
+      height: 98px;
+      box-sizing: border-box;
+      margin: 0 auto 18px;
+      padding: 15px 27px;
+      background: url("@/assets/activity/newYear/light/bg_giftbox_text.png") no-repeat center center;
+      background-size: 100% 100%;
+      font-size: 12px;
       color: #fff099;
-      line-height: 20px;
-      text-align: center;
-      margin-top: 5px;
-    }
-    .my-new-moon {
-      position: absolute;
-      top: 289px;
-      left: 50%;
-      transform: translateX(-50%);
-      min-width: 185px;
-      height: 34px;
-      background: linear-gradient(180deg, #00461f 0%, #006729 100%);
-      box-shadow: 0px 2px 4px 0px rgba(0, 0, 0, 0.24);
-      border-radius: 13px;
-      border: 1px solid #65b050;
-      font-size: 14px;
-      color: #ffef74;
-      line-height: 20px;
+      line-height: 18px;
       text-align: center;
       display: flex;
       justify-content: center;
       align-items: center;
     }
-    .line {
-      width: 64px;
-      height: 1230px;
+    .my-new-moon {
       position: absolute;
-      top: 291px;
-      left: 15px;
-      .line-bg {
-        position: absolute;
-        z-index: 1;
-        top: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 34px;
-        height: 1230px;
-        background: url("@/assets/activity/newYear/light/bg_line.png") no-repeat center center;
-        background-size: cover;
-        .line-bg-cur {
-          position: absolute;
-          z-index: 2;
-          bottom: 10px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 14px;
-          overflow: hidden;
-          display: flex;
-          justify-content: flex-end;
-          align-items: flex-end;
-          .line-bg-show {
-            width: 14px;
-            height: 1200px;
-            background: url("@/assets/activity/newYear/light/bg_line_show.png") no-repeat bottom center;
-            background-size: 100% 100%;
-          }
-        }
+      top: 550px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+      min-width: 73px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      > .label,
+      > .value {
+        background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+        white-space: nowrap;
       }
-      .lv {
+      > .label {
+        font-weight: bold;
+        font-size: 10px;
+        line-height: 12px;
+      }
+      > .value {
+        font-weight: bold;
+        font-size: 12px;
+        line-height: 15px;
+      }
+    }
+    .level-list {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 368px;
+      height: 100%;
+      .level-item {
+        // 档位卡片 bg_giftbox_item.png 为 274×281 的 2 倍图，展示尺寸 137×140
         position: absolute;
-        top: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 3;
-        width: 64px;
-        height: 1230px;
+        z-index: 2;
+        width: 137px;
+        height: 140px;
+        box-sizing: border-box;
+        padding: 8px 0 10px;
+        background: url("@/assets/activity/newYear/light/bg_giftbox_item.png") no-repeat center center;
+        background-size: 100% 100%;
         display: flex;
         flex-direction: column;
         justify-content: flex-start;
         align-items: center;
-        .item {
-          width: 64px;
-          height: 75px;
+        > .lv-label {
+          font-weight: bold;
+          font-size: 14px;
+          color: #ffe638;
+          line-height: 18px;
+          text-align: center;
+          text-shadow:
+            1px 1px 0px #704405,
+            -1px -1px 0px #704405,
+            -1px 1px 0px #704405,
+            1px -1px 0px #704405;
+        }
+        > .gift-img {
+          flex: 1;
           display: flex;
-          flex-direction: column;
-          justify-content: flex-start;
+          justify-content: center;
           align-items: center;
-          margin-bottom: 74px;
-          flex-shrink: 0;
-          &:nth-child(1) {
-            margin-top: 68px;
-          }
-          .lv-img {
-            width: 62px;
-            height: 62px;
-            background: url("@/assets/activity/newYear/light/bg_line_lv.png") no-repeat center center;
-            background-size: cover;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            > span {
-              font-weight: bold;
-              font-size: 16px;
-              color: #ffffff;
-              line-height: 22px;
-              text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.24);
-              text-align: center;
-              text-shadow:
-                1px 1px 0px #045f34,
-                -1px -1px 0px #045f34,
-                -1px 1px 0px #045f34,
-                1px -1px 0px #045f34;
-            }
-          }
-          .lv-number {
-            margin-top: -9px;
-            width: 64px;
-            height: 22px;
-            background: url("@/assets/activity/newYear/light/bg_lamp_lv.png") no-repeat center center;
-            background-size: cover;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            > img {
-              width: 16px;
-              height: 16px;
-              margin-right: 2px;
-            }
-            > span {
-              width: 21px;
-              height: 18px;
-              font-weight: bold;
-              font-size: 13px;
-              text-align: center;
-              color: #ffffff;
-              line-height: 18px;
-              text-shadow:
-                1px 1px 0px #704405,
-                -1px -1px 0px #704405,
-                -1px 1px 0px #704405,
-                1px -1px 0px #704405;
-            }
+          > img {
+            height: 84px;
+            width: auto;
+            max-width: 100%;
+            object-fit: contain;
           }
         }
-      }
-    }
-    .line-ar {
-      left: unset;
-      right: 15px;
-    }
-    .lamp-gift-list {
-      width: 250px;
-      height: 1230px;
-      position: absolute;
-      top: 291px;
-      left: 110px;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      align-items: center;
-      .list {
-        display: flex;
-        justify-content: flex-start;
-        align-items: center;
-        width: 250px;
-        height: 117px;
-        margin-bottom: 32px;
-        overflow-y: auto;
-        &::-webkit-scrollbar {
-          display: none;
-        }
-        &:nth-child(1) {
-          margin-top: 51px;
-        }
-        &:last-child {
-          margin-bottom: 0;
-        }
-        .item {
-          margin-right: 17px;
-          width: 95px;
-          height: 117px;
-          .gift-img {
-            width: 95px;
-            height: 95px;
-            background: url("@/assets/activity/newYear/light/bg_lamp_item.png") no-repeat bottom center;
-            background-size: cover;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            > img {
-              width: 70px;
-              height: 70px;
-            }
-          }
-          .gift-name {
-            margin-top: 4px;
-            width: 95px;
-            height: 18px;
+        > .lv-number {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          > span {
             font-weight: bold;
-            font-size: 12px;
-            color: #fff099;
+            font-size: 13px;
+            color: #ffffff;
             line-height: 18px;
             text-align: center;
-            white-space: nowrap;
+            text-shadow:
+              1px 1px 0px #704405,
+              -1px -1px 0px #704405,
+              -1px 1px 0px #704405,
+              1px -1px 0px #704405;
           }
-        }
-      }
-    }
-    .lamp-gift-list-ar {
-      left: unset;
-      right: 110px;
-      .list {
-        .item {
-          margin-right: unset;
-          margin-left: 17px;
         }
       }
     }
     .hall-of-fame {
       position: absolute;
       top: 214px;
-      right: 14px;
+      inset-inline-end: 14px;
       width: 130px;
       height: 64px;
       display: flex;
@@ -554,10 +474,6 @@ onMounted(() => {
             display: flex;
             justify-content: flex-start;
             align-items: center;
-            > img {
-              width: 16px;
-              height: 16px;
-            }
             > span {
               width: 23px;
               height: 18px;
@@ -586,14 +502,13 @@ onMounted(() => {
   // 标题
   .lamp,
   .task {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: center;
     > .title {
-      width: 100%;
-      height: 94px;
-      margin-top: -40px;
+      width: 260px;
+      height: 53px;
+      position: absolute;
+      top: -19px;
+      left: 50%;
+      transform: translateX(-50%);
       display: flex;
       justify-content: center;
       align-items: center;
@@ -607,6 +522,11 @@ onMounted(() => {
         text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.24);
         text-align: center;
       }
+    }
+  }
+  .task {
+    > .title {
+      top: -24px;
     }
   }
 }

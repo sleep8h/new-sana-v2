@@ -1,6 +1,6 @@
 <!-- 新年签到 -->
 <template>
-  <div class="sign">
+  <div class="sign" :class="{ 'is-ar': store.language === 'ar' }">
     <!-- 钻石奖池 -->
     <div class="pool">
       <div class="title">
@@ -784,8 +784,7 @@ onUnmounted(() => {
       height: 58px;
       top: 75px;
       right: -26px;
-      background: url("@/assets/activity/newYear/bg_re_sign_rules.png") no-repeat center center;
-      background-size: 100% 100%;
+      left: auto;
       font-weight: bold;
       display: flex;
       justify-content: center;
@@ -793,7 +792,21 @@ onUnmounted(() => {
       text-align: center;
       box-sizing: border-box;
       padding-bottom: 5px;
+      // 底图放在伪元素上，方便阿语环境单独水平翻转
+      &::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: url("@/assets/activity/newYear/bg_re_sign_rules.png") no-repeat center center;
+        background-size: 100% 100%;
+        z-index: 0;
+      }
       > span {
+        position: relative;
+        z-index: 1;
         font-size: 15px;
         line-height: 20px;
         background: linear-gradient(90deg, #f0c2ff 0%, #c619ff 100%);
@@ -967,6 +980,22 @@ onUnmounted(() => {
     flex-direction: column;
     justify-content: flex-start;
     align-items: center;
+  }
+  // 阿拉伯语（ar）：补签规则按钮挂到左侧，底图水平翻转，文字保持正常方向
+  &.is-ar {
+    .calendar-rule {
+      right: auto;
+      left: -26px;
+      // 超出屏幕的 26px 由右侧换到左侧，内边距改用物理方向，
+      // 让文字落在完全可见的区域，不被裁切
+      padding: 0 0 5px 26px;
+      &::before {
+        transform: scaleX(-1);
+      }
+      > span {
+        white-space: nowrap;
+      }
+    }
   }
 }
 </style>

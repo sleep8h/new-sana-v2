@@ -123,33 +123,30 @@ onMounted(() => {
   .toast-content {
     position: fixed;
     z-index: 10000;
-    width: 100%;
-    height: 469px;
-    background: url("@/assets/activity/newYear/components/bg_rule.png") no-repeat center center;
+    width: 368px;
+    height: 487px;
+    background: url("@/assets/activity/newYear/components/bg_prayerText.png") no-repeat center center;
     background-size: cover;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     align-items: center;
     .title {
-      width: 181px;
-      height: 56px;
-      font-weight: bold;
-      font-size: 20px;
-      color: #fef188;
-      line-height: 28px;
+      width: 300px;
+      line-height: 23px;
       text-align: center;
-      margin: 88px auto 12px;
-      color: #fef188;
-      text-shadow:
-        1px 1px 0px #8a5e02,
-        -1px -1px 0px #8a5e02,
-        -1px 1px 0px #8a5e02,
-        1px -1px 0px #8a5e02;
+      font-weight: bold;
+      font-size: 19px;
+      margin: 44px auto 22px;
+      background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
     }
     .list {
       width: 100%;
-      height: 210px;
+      height: auto;
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
@@ -157,101 +154,81 @@ onMounted(() => {
       overflow-y: auto;
       margin: 0 auto 13px;
       .item {
-        width: 265px;
-        height: 34px;
-        background: linear-gradient(180deg, #00461f 0%, #006729 100%);
-        box-shadow: 0px 2px 4px 0px rgba(0, 0, 0, 0.24);
-        border-radius: 13px;
-        border: 1px solid #65b050;
+        width: 310px;
+        height: 48px;
+        // 底图 bg_prayerText_item1.png 为 620×97 的 2 倍图，展示尺寸 310×48
+        background: url("@/assets/activity/newYear/components/bg_prayerText_item1.png") no-repeat center center;
+        background-size: 100% 100%;
         font-weight: bold;
-        font-size: 13px;
-        color: #ffef74;
-        line-height: 20px;
+        font-size: 15px;
+        color: #fff0c2;
+        line-height: 18px;
         text-align: center;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
         position: relative;
         display: flex;
         justify-content: center;
         align-items: center;
+        box-sizing: border-box;
+        padding: 0 50px;
+        // 第 3/4/5 条使用 bg_prayerText_item2.png（620×115 的 2 倍图，展示尺寸 310×57）
+        &:nth-child(3),
+        &:nth-child(4),
+        &:nth-child(5) {
+          height: 57px;
+          background-image: url("@/assets/activity/newYear/components/bg_prayerText_item2.png");
+        }
         .tenTimes {
           position: absolute;
-          width: 38px;
-          height: 24px;
-          top: -6px;
+          width: 69px;
+          height: 42px;
+          top: 50%;
+          transform: translateY(-50%);
           right: -19px;
         }
+        // 选中态：bg_prayerText_item_show.png 为 680×114 的 2 倍图，展示尺寸 340×57
+        &.item-show {
+          background: url("@/assets/activity/newYear/components/bg_prayerText_item_show.png") no-repeat center center;
+          background-size: 100% 100%;
+        }
       }
-      .item-show {
-        width: 265px;
-        height: 34px;
-        background: linear-gradient(180deg, #ad8810 0%, #c5cf05 100%);
-        box-shadow: 0px 2px 4px 0px rgba(0, 0, 0, 0.24);
-        border-radius: 13px;
-        border: 1px solid #fff8b3;
-        color: #473800;
-      }
-    }
-    .content {
-      width: 257px;
-      height: 291px;
-      overflow-y: auto;
-      font-size: 14px;
-      color: #fff099;
-      line-height: 20px;
-      text-align: left;
     }
     .btn {
-      width: 100%;
-      padding: 0 53px 0 49px;
-      box-sizing: border-box;
+      width: 336px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       .confirm,
       .cancel {
-        width: 78px;
-        height: 46px;
+        width: 168px;
+        height: 69px;
         background: url("@/assets/activity/newYear/components/blessing_confirm.png") no-repeat center center;
-        background-size: cover;
+        background-size: 100% 100%;
         display: flex;
         justify-content: center;
         align-items: center;
         font-weight: bold;
-        font-size: 12px;
-        line-height: 22px;
+        font-size: 15px;
+        line-height: 15px;
         text-align: center;
-        color: #ffffd8;
-        text-shadow:
-          1px 1px 0px #473800,
-          -1px -1px 0px #473800,
-          -1px 1px 0px #473800,
-          1px -1px 0px #473800;
-      }
-      .cancel {
-        width: 195px;
-        height: 46px;
-        font-size: 12px;
-        line-height: 17px;
+        color: #fff0c2;
         box-sizing: border-box;
-        padding: 0 10px;
-        background: url("@/assets/activity/newYear/components/blessing_later.png") no-repeat center center;
-        background-size: cover;
-        color: #e2fbcf;
-        text-shadow:
-          1px 1px 0px #1a6301,
-          -1px -1px 0px #1a6301,
-          -1px 1px 0px #1a6301,
-          1px -1px 0px #1a6301;
+        padding: 0 50px;
       }
     }
     .toast-close {
       position: absolute;
-      top: 48px;
-      right: 25px;
-      width: 34px;
-      height: 34px;
+      top: 17px;
+      right: 15px;
+      left: auto;
+      width: 41px;
+      height: 43px;
       background: url("@/assets/activity/newYear/components/toast_close.png") no-repeat center center;
       background-size: cover;
+      html[dir="rtl"] & {
+        right: auto;
+        left: 15px;
+      }
     }
   }
 }

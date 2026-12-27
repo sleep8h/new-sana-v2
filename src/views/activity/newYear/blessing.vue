@@ -843,7 +843,7 @@ onUnmounted(() => {
       color: #fbefff;
       text-align: end;
       box-sizing: border-box;
-      padding-inline-end: 12px;
+      padding-inline-end: 5px;
       // 底图放在伪元素上，方便阿语环境单独水平翻转
       &::after {
         content: "";
@@ -857,7 +857,7 @@ onUnmounted(() => {
       &::before {
         content: "";
         position: absolute;
-        left: -8px;
+        left: -15px;
         top: -13px;
         width: 46px;
         height: 45px;
@@ -1271,7 +1271,7 @@ onUnmounted(() => {
       left: -4px;
       text-align: left;
       // 阿语下 rtl 会把逻辑内边距翻到右侧，这里改用物理方向，保证文字离左侧 12px
-      padding-left: 12px;
+      padding-left: 5px;
       padding-right: 0;
     }
     .btn-reward::before {

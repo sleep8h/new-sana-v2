@@ -6,20 +6,28 @@
       <div class="title">{{ $t("newYear.reSignRewardTitle") }}</div>
       <div class="content">
         <div class="list">
-          <div class="item" v-for="(item, index) in list" :key="index">
-            <img :src="item.avatar" alt="" />
+          <div class="item" v-for="(item, index) in visibleList" :key="index">
+            <div class="avatar-box">
+              <img :src="item.avatar || defaultAvatar" alt="" />
+            </div>
             <div class="text">{{ item.nick }}</div>
           </div>
         </div>
       </div>
-      <div class="toast-close" @click="closeModal"></div>
+      <div class="more-btn" v-if="hasMore" @click="loadMore">
+        <span>{{ $t("newYear.more") }}</span>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { useMainStore } from "@/pinia/index.js";
-const store = useMainStore();
+import { computed, ref } from "vue";
+import defaultAvatar from "@/assets/common/user-avatar-default.png";
+
+// 每页展示 9 个（3 行 × 3 列），点击「更多」再追加一页
+const PAGE_SIZE = 9;
+
 const props = defineProps({
   isShow: {
     //是否显示
@@ -44,6 +52,16 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:isShow", "close"]);
+
+const visibleCount = ref(PAGE_SIZE);
+
+const visibleList = computed(() => props.list.slice(0, visibleCount.value));
+
+const hasMore = computed(() => props.list.length > visibleCount.value);
+
+const loadMore = () => {
+  visibleCount.value = props.list.length;
+};
 
 const closeModal = () => {
   emit("update:isShow", false);
@@ -75,81 +93,105 @@ const closeModal = () => {
   .toast-content {
     position: fixed;
     z-index: 10000;
-    width: 100%;
-    height: 469px;
-    background: url("@/assets/activity/newYear/components/bg_rule.png") no-repeat center center;
+    // 底板 bg_hallOfFame.png 为 736×1375 的 2 倍图，展示尺寸 368×688
+    width: 368px;
+    height: 688px;
+    max-height: 85vh;
+    background: url("@/assets/activity/newYear/components/bg_hallOfFame.png") no-repeat center center;
     background-size: 100% 100%;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     align-items: center;
+    box-sizing: border-box;
+    padding-bottom: 20px;
     .title {
       width: 300px;
-      height: 28px;
-      font-weight: bold;
-      font-size: 20px;
-      line-height: 28px;
+      line-height: 23px;
       text-align: center;
-      color: #fef188;
-      text-shadow:
-        1px 1px 0px #8a5e02,
-        -1px -1px 0px #8a5e02,
-        -1px 1px 0px #8a5e02,
-        1px -1px 0px #8a5e02;
-      margin: 97px auto 16px;
+      font-weight: bold;
+      font-size: 19px;
+      margin: 42px auto 26px;
+      background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
     }
     .content {
+      width: 323px;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
       .list {
-        width: 265px;
-        height: 303px;
-        overflow-y: auto;
+        width: 321px;
         box-sizing: border-box;
         display: flex;
         flex-wrap: wrap;
-        justify-content: center;
+        justify-content: flex-start;
         align-items: center;
+        gap: 16px 6px;
         .item {
-          width: 80px;
-          height: 81px;
+          width: 103px;
           display: flex;
           flex-direction: column;
           justify-content: flex-start;
           align-items: center;
-          margin-bottom: 20px;
-          &:nth-child(3n - 1) {
-            margin-left: 10px;
-            margin-right: 10px;
-          }
-          > img {
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            margin-bottom: 3px;
+          // 头像框 bg_hallOfFame_avatar.png 为 206×206 的 2 倍图，展示尺寸 103×103
+          .avatar-box {
+            width: 103px;
+            height: 103px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: url("@/assets/activity/newYear/components/bg_hallOfFame_avatar.png") no-repeat center center;
+            background-size: 100% 100%;
+            > img {
+              width: 99px;
+              height: 99px;
+              border-radius: 50%;
+              object-fit: cover;
+            }
           }
           > .text {
-            width: 80px;
-            height: 18px;
+            width: 106px;
+            margin-top: 9px;
             font-weight: bold;
-            font-size: 13px;
-            color: #fff099;
-            line-height: 18px;
+            font-size: 16px;
+            line-height: 20px;
             text-align: center;
-            font-style: normal;
-            white-space: nowrap; /* 强制文本不换行 */
-            overflow: hidden; /* 隐藏溢出内容 */
-            text-overflow: ellipsis; /* 溢出部分显示省略号 */
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            background: linear-gradient(90deg, #c4944c 0%, #ffe054 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
           }
         }
       }
     }
-    .toast-close {
-      position: absolute;
-      top: 48px;
-      right: 25px;
-      width: 34px;
-      height: 34px;
-      background: url("@/assets/activity/newYear/components/toast_close.png") no-repeat center center;
-      background-size: cover;
+    .more-btn {
+      // 按钮 bg_hallOfFame_more.png 为 363×92 的 2 倍图，展示尺寸 181×46
+      width: 181px;
+      height: 46px;
+      margin-top: auto;
+      margin-bottom: 43px;
+      background: url("@/assets/activity/newYear/components/bg_hallOfFame_more.png") no-repeat center center;
+      background-size: 100% 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+      font-size: 28px;
+      line-height: 46px;
+      text-align: center;
+      > span {
+        background: linear-gradient(90deg, #ffffff 0%, #ffe054 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
     }
   }
 }

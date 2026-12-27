@@ -7,11 +7,10 @@
       <div class="list">
         <div class="item" v-for="(item, index) in list" :key="index">
           <div class="time">{{ formatDate(item.time) }}</div>
-          <img class="gift-img" :src="item.rewardUrl" alt="" />
-          <div class="num">
-            <span>{{ store.language === "ar" ? item.rewardNameAr : item.rewardName }}</span>
-            <span>{{ `*${item.giftNum}` }}</span>
+          <div class="gift-img">
+            <img :src="item.rewardUrl" alt="" />
           </div>
+          <div class="num">{{ $t("newYear.dayText", { num: item.day }) }}</div>
           <!-- <sanaAutoText class="num" :key="new Date().getTime()">
             {{ `${item.rewardName}*${item.giftNum}` }}
           </sanaAutoText> -->
@@ -27,8 +26,6 @@
 
 <script setup>
 import { computed, watch } from "vue";
-import { useMainStore } from "@/pinia/index.js";
-const store = useMainStore();
 const props = defineProps({
   isShow: {
     //是否显示
@@ -86,93 +83,101 @@ const formatDate = (time) => {
   .toast-content {
     position: fixed;
     z-index: 10000;
-    width: 100%;
-    height: 469px;
-    background: url("@/assets/activity/newYear/components/bg_rule.png") no-repeat center center;
-    background-size: cover;
+    width: 368px;
+    height: 487px;
+    background: url("@/assets/activity/newYear/components/bg_record.png") no-repeat center center;
+    background-size: 100% 100%;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     align-items: center;
     .title {
-      height: 28px;
+      height: 23px;
       font-weight: bold;
       font-size: 20px;
-      line-height: 28px;
+      line-height: 23px;
       text-align: center;
-      color: #fef188;
-      text-shadow:
-        1px 1px 0px #8a5e02,
-        -1px -1px 0px #8a5e02,
-        -1px 1px 0px #8a5e02,
-        1px -1px 0px #8a5e02;
-      margin: 90px auto 9px;
+      margin: 30px auto 13px;
+      background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
     }
     .list {
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
       align-items: center;
-      width: 100%;
-      height: 300px;
+      width: 314px;
+      height: 374px;
       overflow-y: auto;
+      gap: 6px;
       .item {
-        width: 257px;
-        height: 46px;
+        width: 314px;
+        height: 70px;
         display: flex;
         justify-content: flex-start;
         align-items: center;
         position: relative;
+        box-sizing: border-box;
+        padding: 0 21px;
         flex-shrink: 0;
-        border-bottom: 1px solid rgba(#fff099, 0.23);
+        background: url("@/assets/activity/newYear/components/bg_record_item.png") no-repeat center center;
+        background-size: 100% 100%;
         .time {
           width: 57px;
           height: 20px;
           font-weight: bold;
           font-size: 16px;
-          color: #fff099;
+          color: #fff0c2;
           line-height: 20px;
-          text-align: left;
+          text-align: start;
           margin-right: 5px;
         }
         .gift-img {
-          width: 34px;
-          height: 34px;
-          margin-right: 6px;
+          width: 51px;
+          height: 43px;
+          margin-inline-end: 3px;
+          margin-inline-start: auto;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          > img {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+          }
         }
         .num {
-          width: 150px;
+          width: auto;
           height: 20px;
           font-weight: bold;
           font-size: 16px;
           color: #fff099;
           line-height: 20px;
-          text-align: right;
-          > span {
-            &:nth-child(1) {
-              display: inline-block;
-              overflow: hidden; /* 隐藏溢出内容 */
-              white-space: nowrap; /* 强制文本不换行 */
-              text-overflow: ellipsis; /* 溢出部分显示省略号 */
-              width: 120px;
-              text-align: center;
-            }
-            &:nth-child(2) {
-              display: inline-block;
-              width: 30px;
-            }
-          }
+          white-space: nowrap;
+          // 强制按「*数字 + 单位」的 LTR 顺序渲染，避免阿语 RTL 下星号跑到数字右侧
+          direction: ltr;
+          unicode-bidi: isolate;
         }
       }
     }
     .toast-close {
       position: absolute;
-      top: 48px;
-      right: 25px;
-      width: 34px;
-      height: 34px;
-      background: url("@/assets/activity/newYear/components/toast_close.png") no-repeat center center;
+      top: 17px;
+      right: 15px;
+      left: auto;
+      width: 41px;
+      height: 43px;
+      background: url("@/assets/activity/newYear/components/record_close.png") no-repeat center center;
       background-size: cover;
+      html[dir="rtl"] & {
+        right: auto;
+        left: 15px;
+      }
     }
   }
 }
