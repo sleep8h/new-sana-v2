@@ -967,10 +967,6 @@ onUnmounted(() => {
         background: url("@/assets/activity/newYear/bg_sign3.png") no-repeat center center;
         background-size: 100% 100%;
       }
-      .item4 {
-        background: url("@/assets/activity/newYear/bg_sign4.png") no-repeat center center;
-        background-size: 100% 100%;
-      }
     }
   }
   .pool,
