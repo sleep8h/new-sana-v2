@@ -127,7 +127,7 @@
                   <img :src="r.rewardUrl || r.url" alt="" />
                 </div>
                 <sanaAutoText class="cell-label">
-                  <span>{{ `${store.language === "ar" ? r.rewardNameAr : r.rewardName}*${r.rewardValue}` }}</span>
+                  <span>{{ `${store.language === "ar" ? r.rewardNameAr || r.rewardName : r.rewardName}*${r.rewardValue}` }}</span>
                 </sanaAutoText>
               </div>
             </div>
@@ -139,7 +139,7 @@
                   <img :src="r.rewardUrl || r.url" alt="" />
                 </div>
                 <sanaAutoText class="cell-label">
-                  <span>{{ `${store.language === "ar" ? r.rewardNameAr : r.rewardName}*${r.rewardValue}` }}</span>
+                  <span>{{ `${store.language === "ar" ? r.rewardNameAr || r.rewardName : r.rewardName}*${r.rewardValue}` }}</span>
                 </sanaAutoText>
               </div>
             </div>

@@ -279,6 +279,10 @@ onUnmounted(() => {
   // 阿语头图：page-ar 挂在根节点 .page 上，必须用祖先选择器才能命中（原写法 &.page-ar 永远不会匹配）
   &.page-ar .bg-top {
     background-image: url("@/assets/activity/newCp/bg-ar.png");
+    // 阿语头图标题比英文更大更低，倒计时下移避免压在标题上
+    .count-wrap {
+      top: 255px;
+    }
   }
 
   .nav-container {

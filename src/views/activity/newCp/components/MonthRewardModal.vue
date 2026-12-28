@@ -41,7 +41,7 @@
                 </div>
                 <sanaAutoText class="reward-name">
                   <span>
-                    {{ `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}*2` }}</span
+                    {{ `${store.language === "ar" ? item.rewardNameAr || item.rewardName : item.rewardName}*${item.rewardValue}*2` }}</span
                   >
                 </sanaAutoText>
               </div>
@@ -55,7 +55,7 @@
                 </div>
                 <sanaAutoText class="reward-name">
                   <span>
-                    {{ `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}*2` }}</span
+                    {{ `${store.language === "ar" ? item.rewardNameAr || item.rewardName : item.rewardName}*${item.rewardValue}*2` }}</span
                   >
                 </sanaAutoText>
               </div>
