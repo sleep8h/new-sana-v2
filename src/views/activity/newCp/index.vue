@@ -276,6 +276,11 @@ onUnmounted(() => {
   //   }
   // }
 
+  // 阿语头图：page-ar 挂在根节点 .page 上，必须用祖先选择器才能命中（原写法 &.page-ar 永远不会匹配）
+  &.page-ar .bg-top {
+    background-image: url("@/assets/activity/newCp/bg-ar.png");
+  }
+
   .nav-container {
     position: fixed;
     top: 52px;
@@ -303,9 +308,6 @@ onUnmounted(() => {
     background: url("@/assets/activity/newCp/bg-en.png") no-repeat top center;
     background-size: 100% 100%;
     z-index: 2;
-    &.page-ar {
-      background-image: url("@/assets/activity/newCp/bg-ar.png");
-    }
     // 规则按钮
     .rule-btn {
       position: absolute;

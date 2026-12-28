@@ -43,14 +43,14 @@
               :key="'t' + i"
             >
               <div class="reward-thumb">
-                <img :src="item.rewardUrl || item.url" alt="" />
+                <img
+                  :src="item.rewardUrl || item.url"
+                  :class="{ 'banner-img': item.isBanner }"
+                  alt=""
+                />
               </div>
               <sanaAutoText class="reward-name">
-                <span>
-                  {{
-                    `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}*2`
-                  }}</span
-                >
+                <span>{{ rewardLabel(item) }}</span>
               </sanaAutoText>
             </div>
           </div>
@@ -63,14 +63,14 @@
               :key="'r' + i"
             >
               <div class="reward-thumb">
-                <img :src="item.rewardUrl || item.url" alt="" />
+                <img
+                  :src="item.rewardUrl || item.url"
+                  :class="{ 'banner-img': item.isBanner }"
+                  alt=""
+                />
               </div>
               <sanaAutoText class="reward-name">
-                <span>
-                  {{
-                    `${store.language === "ar" ? item.rewardNameAr : item.rewardName}*${item.rewardValue}*2`
-                  }}</span
-                >
+                <span>{{ rewardLabel(item) }}</span>
               </sanaAutoText>
             </div>
           </div>
@@ -94,6 +94,8 @@ import top1Img from "@/assets/activity/newCp/top1.png";
 import top2Img from "@/assets/activity/newCp/top2.png";
 import top3Img from "@/assets/activity/newCp/top3.png";
 import top4Img from "@/assets/activity/newCp/top4.png";
+import bannerEnImg from "@/assets/activity/newCp/banner-en.png";
+import bannerArImg from "@/assets/activity/newCp/banner-ar.png";
 
 // 名次标题切图：TOP1/2/3 各一张，第 4 名起统一用 top4
 const TOP_IMAGES = { 1: top1Img, 2: top2Img, 3: top3Img };
@@ -109,6 +111,31 @@ const rewardMap = ref({});
 // 加载中：展示骨架屏
 const loading = ref(true);
 
+// 接口没有下发 banner 奖励，但周榜实际有这个奖励：前三名分组的第二个奖励固定为 banner
+// ar 用阿语名称 + 阿语 banner 图，其他语言用英文名称 + 英文 banner 图
+const bannerItem = computed(() => ({
+  isBanner: true,
+  rewardName: "Customized Banner",
+  rewardNameAr: "بانر مخصص",
+  rewardValue: 7,
+  rewardUrl: store.language === "ar" ? bannerArImg : bannerEnImg,
+}));
+// 把 banner 插到分组的第二个位置（下标 1）
+const withBanner = (rewards) => {
+  const list = rewards || [];
+  return [list[0], bannerItem.value, ...list.slice(1)].filter(Boolean);
+};
+
+// 奖励名称：ar 取 rewardNameAr，其他取 rewardName；接口原有奖励末尾带 *2，补的 banner 不带
+const rewardLabel = (item) => {
+  const name =
+    store.language === "ar"
+      ? item.rewardNameAr || item.rewardName
+      : item.rewardName;
+  const text = `${name}*${item.rewardValue}`;
+  return item.isBanner ? text : `${text}*2`;
+};
+
 // 转成按名次升序的分组数组：TOP1-3 各一组，4 名及以后奖励相同，合并为一组（TOP4-10）
 // 每组前两个奖励放第一排，其余放第二排
 const groups = computed(() => {
@@ -117,10 +144,14 @@ const groups = computed(() => {
   );
   // 兼容后端 key 从 0 开始的情况：key=0 即第一名，标签展示为 TOP1
   const offset = entries.length && Number(entries[0][0]) === 0 ? 1 : 0;
-  const list = entries.map(([lv, rewards]) => ({
-    lv: Number(lv) + offset,
-    rewards: rewards || [],
-  }));
+  const list = entries.map(([lv, rewards]) => {
+    const rank = Number(lv) + offset;
+    return {
+      lv: rank,
+      // 只有前三名有 banner 奖励（接口未配置，前端补）
+      rewards: rank <= 3 ? withBanner(rewards) : rewards || [],
+    };
+  });
 
   const result = list
     .filter((g) => g.lv <= 3)
@@ -265,6 +296,17 @@ onMounted(fetchData);
               width: auto;
               height: auto;
               object-fit: contain;
+
+              // banner 图单独描边：border-image 与 border-radius 互斥，
+              // 用「透明边框 + 双层背景」实现渐变边框 + 9px 圆角
+              &.banner-img {
+                box-sizing: border-box;
+                border: 2px solid transparent;
+                border-radius: 9px;
+                background:
+                  linear-gradient(#ffffff, #ffffff) padding-box,
+                  linear-gradient(180deg, #ffecb5 0%, #998e6d 100%) border-box;
+              }
             }
           }
 

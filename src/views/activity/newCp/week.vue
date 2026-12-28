@@ -2,9 +2,13 @@
 <template>
   <div class="week" :class="{ 'no-self': !selfRank.uid, 'is-ar': store.language === 'ar' }">
     <!-- 周榜奖励 -->
-    <div class="reward-icon" @click="emit('open-week-reward')"></div>
+    <div class="reward-icon" @click="emit('open-week-reward')">
+      <span class="entry-text" ref="rewardTextRef"><span>{{ t("cp.reward") }}</span></span>
+    </div>
     <!-- 荣耀殿堂 -->
-    <div class="honour-icon" @click="emit('open-honor')"></div>
+    <div class="honour-icon" @click="emit('open-honor')">
+      <span class="entry-text" ref="honourTextRef"><span>{{ t("cp.honorHall") }}</span></span>
+    </div>
 
     <!-- 可滚动榜单区域（列表内部滚动，ME 行吸底） -->
     <div class="rank-scroll">
@@ -92,7 +96,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, watch, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
 import * as api from "./api.js";
@@ -109,6 +113,22 @@ const selfRank = ref({});
 const loading = ref(true);
 // 入口徽章上显示的爱心数（取当前用户最高排名 CP 的爱心值）
 const rewardLoveNum = ref(0);
+
+// 入口文案（奖励 / 荣耀殿堂）：在金色胶囊内自适应缩放，保证各语言都能完整放下
+const rewardTextRef = ref(null);
+const honourTextRef = ref(null);
+const fitEntryText = (el) => {
+  const inner = el?.firstElementChild;
+  if (!inner) return;
+  // 胶囊左右各留 3px 内边距，避免文字压到金色描边
+  const avail = el.clientWidth - 6;
+  const width = inner.offsetWidth;
+  inner.style.transform = `translateX(-50%) scale(${width > avail ? avail / width : 1})`;
+};
+const fitEntryTexts = () => {
+  fitEntryText(rewardTextRef.value);
+  fitEntryText(honourTextRef.value);
+};
 
 // 把 ActivityCpLeaderboardVO 映射为模板使用的扁平字段
 // 接口字段: uid/nick/avatar/reUid/reNick/reAvatar/integral/index
@@ -140,6 +160,18 @@ const fetchRank = async () => {
 };
 
 onMounted(fetchRank);
+
+// 入口文案：渲染完成后再测量宽度；字体加载完成会改变字宽，需重新测量一次
+onMounted(() => {
+  nextTick(fitEntryTexts);
+  document.fonts && document.fonts.ready.then(fitEntryTexts);
+});
+
+// 切换语言后文案变化，重新按新文案缩放
+watch(
+  () => store.language,
+  () => nextTick(fitEntryTexts),
+);
 </script>
 
 <style lang="scss" scoped>
@@ -154,7 +186,7 @@ onMounted(fetchRank);
   position: relative;
   .reward-icon {
     position: absolute;
-    z-index: 2;
+    z-index: 5;
     top: 0;
     left: 5px;
     width: 58px;
@@ -165,7 +197,7 @@ onMounted(fetchRank);
   }
   .honour-icon {
     position: absolute;
-    z-index: 2;
+    z-index: 5;
     top: -22px;
     right: 6px;
     width: 62px;
@@ -173,6 +205,36 @@ onMounted(fetchRank);
     background: url("@/assets/activity/newCp/honour.png") no-repeat center center;
     background-size: 100% 100%;
     cursor: pointer;
+  }
+  // 入口图标下方的金色胶囊文案（与签到按钮 signText 同款，多语言）
+  .entry-text {
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 58px;
+    height: 16px;
+    line-height: 16px;
+    background: url("@/assets/activity/newCp/signText.png") center center no-repeat;
+    background-size: 100% 100%;
+    font-family: Inter, sans-serif;
+    font-size: 10px;
+    font-weight: bold;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+    > span {
+      // 文案超出胶囊宽度时以胶囊中心为轴左右对称溢出，保证始终居中
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      background: linear-gradient(180deg, #ff007b 0%, #e3006d 27.94%, #99004a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
   }
   // 可滚动榜单区域（flex 子项必须 min-height:0，否则会被内容撑高而无法滚动）
   .rank-scroll {
