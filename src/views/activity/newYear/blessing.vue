@@ -349,15 +349,15 @@ const getActivityRechargeRank = async () => {
 // 获取活动礼物 0活动礼物 3祈祷日榜奖励 10抽奖池物料
 const getNewYear2026rankRewards = async (groupType) => {
   try {
-    const res = await get("/h5doings/activity/ramadan2026/rankRewards", {
+    const res = await get("/h5doings/activity/ramadan2026/rankRewardsV2", {
       uid: store.uid,
       groupType: groupType,
       ticket: store.ticket,
       language: store.language,
     });
     if (res && res.code === 200) {
-      const obj = res.data;
-      const values = Object.values(obj);
+      // V2 接口直接返回数组（不再包一层 Map）
+      const values = res.data || [];
       if (groupType === 0) {
         values.forEach((item) => {
           item.forEach((items) => {

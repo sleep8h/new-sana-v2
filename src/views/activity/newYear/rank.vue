@@ -229,14 +229,14 @@ const getActivityNewYear2026Rank = async () => {
 // 获取新年灯奖励列表
 const getNewYear2026rankRewards = async () => {
   try {
-    const res = await get("/h5doings/activity/ramadan2026/rankRewards", {
+    const res = await get("/h5doings/activity/ramadan2026/rankRewardsV2", {
       uid: store.uid,
       groupType: rewardValue.value,
       ticket: store.ticket,
       language: store.language,
     });
     if (res && res.code === 200) {
-      rewardList.value = res.data;
+      rewardList.value = res.data || [];
     } else {
       showToast(res.message);
     }

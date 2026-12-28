@@ -1,6 +1,6 @@
 <!-- 新年礼盒 -->
 <template>
-  <div class="new-year-gift-box">
+  <div class="new-year-gift-box" :class="{ 'is-ar': store.language === 'ar' }">
     <div class="lamp">
       <div class="title">
         <span>{{ $t("newYear.lightUpGiftBox") }}</span>
@@ -16,15 +16,18 @@
                 : lampFullUsers.slice(0, 3)"
               :key="index"
             >
-              <img :src="item.avatar" alt="" />
+              <img v-if="item.avatar" :src="item.avatar" alt="" />
             </div>
           </div>
-          <div class="desc">{{ $t("newYear.hallOfFame") }}</div>
+          <div class="desc">
+            <span>{{ $t("newYear.hallOfFame") }}</span>
+          </div>
         </div>
         <img
           src="@/assets/activity/newYear/light/lamp-right.png"
           alt=""
           class="right-icon"
+          :class="{ 'is-ar': store.language === 'ar' }"
         />
       </div>
       <div class="my-new-moon">
@@ -57,10 +60,7 @@
       <div class="task-list">
         <div class="item" v-for="(item, index) in taskVOList" :key="index">
           <div class="sub-title-number">
-            <div
-              class="sub-title"
-              :class="{ 'sub-title-ar': store.language === 'ar' }"
-            >
+            <div class="sub-title">
               {{ `${store.language === "ar" ? item.descAr : item.descEn}` }}
             </div>
             <div class="number">
@@ -190,7 +190,7 @@ const getTaskList = async () => {
 // 获取新年礼盒奖励列表
 const getNewYear2026rankRewards = async () => {
   try {
-    const res = await get("/h5doings/activity/ramadan2026/rankRewards", {
+    const res = await get("/h5doings/activity/ramadan2026/rankRewardsV2", {
       uid: store.uid,
       groupType: 2,
       ticket: store.ticket,
@@ -198,10 +198,8 @@ const getNewYear2026rankRewards = async () => {
     });
     if (res && res.code === 200) {
       console.log(res.data, "res");
-      const obj = res.data;
-      const keys = Object.keys(obj);
-      const values = Object.values(obj);
-      lampGiftList.value = values.reverse();
+      // V2 接口直接返回数组（不再包一层 Map），每个元素是一档奖励
+      lampGiftList.value = [...(res.data || [])].reverse();
     } else {
       showToast(res.message);
     }
@@ -468,63 +466,109 @@ onMounted(() => {
     }
     .hall-of-fame {
       position: absolute;
-      top: 214px;
-      inset-inline-end: 14px;
-      width: 130px;
-      height: 64px;
+      top: 185px;
+      inset-inline-end: 10px;
+      width: 106px;
+      height: 50px;
       display: flex;
       justify-content: flex-start;
-      align-items: center;
-      background: url("@/assets/activity/newYear/light/bg_lamp_rank.png")
-        no-repeat bottom center;
-      background-size: cover;
+      align-items: flex-start;
+      gap: 1px;
       .left {
-        width: 102px;
+        width: 87px;
         display: flex;
         flex-direction: column;
         justify-content: center;
         align-items: center;
         .avatar-list {
           width: 100%;
-          height: 26px;
+          height: 29px;
           display: flex;
           justify-content: center;
           align-items: center;
           box-sizing: border-box;
-          padding: 0 7px 0 23px;
           .avatar {
             position: relative;
-            width: 26px;
-            height: 26px;
+            width: 29px;
+            height: 29px;
+            box-sizing: border-box;
             border-radius: 50%;
             overflow: hidden;
-            border: 1px solid #c7b957;
+            z-index: 2;
+            // 渐变描边 + 圆形：border-image 会让 border-radius 失效，
+            // 改用透明边框 + 双层背景（内层 padding-box 底色，外层 border-box 渐变）
+            border: 1px solid transparent;
+            background:
+              linear-gradient(#000000, #000000) padding-box,
+              linear-gradient(180deg, #eb79ff 0%, #8d4899 100%) border-box;
             display: flex;
             justify-content: center;
             align-items: center;
-            z-index: 2;
-            margin-left: -5px;
-            background: #c7b957;
             > img {
-              width: 26px;
+              width: 27px;
+              height: 27px;
+              border-radius: 50%;
+              object-fit: cover;
             }
           }
         }
         > .desc {
           margin-top: 4px;
-          height: 14px;
+          min-width: 70px;
+          max-width: 87px;
+          height: 18px;
+          padding: 0 4px;
+          box-sizing: border-box;
           font-size: 12px;
-          color: #ffec70;
           line-height: 14px;
           text-align: center;
           font-style: normal;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          // 紫色底 + 渐变描边 + 圆角：border-image 与 border-radius 互斥，
+          // 参考任务奖励胶囊，用透明边框 + 双层背景实现
+          border-radius: 12px;
+          border: 2px solid transparent;
+          background:
+            linear-gradient(0deg, #8c3fd9, #8c3fd9) padding-box,
+            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
+              border-box;
+          > span {
+            // 文字金色渐变 + 投影
+            background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+          }
         }
       }
       .right-icon {
-        width: 20px;
-        height: 20px;
-        margin-right: 4px;
+        width: 16px;
+        height: 21px;
+        margin-top: 4px;
+        // 阿语下箭头朝向需要水平翻转
+        &.is-ar {
+          transform: scaleX(-1);
+        }
       }
+    }
+  }
+
+  // 阿语下左右交错的档位对调：LV2↔LV3、LV4↔LV5、LV6↔LV7
+  &.is-ar .lamp .level-list .level-item {
+    &.level-item-2,
+    &.level-item-4,
+    &.level-item-6 {
+      left: auto;
+      right: 21px;
+    }
+    &.level-item-3,
+    &.level-item-5,
+    &.level-item-7 {
+      right: auto;
+      left: 21px;
     }
   }
   .task {
@@ -594,13 +638,9 @@ onMounted(() => {
             line-height: 17px;
             font-weight: bold;
             font-size: 14px;
-            color: #FFFFFF;
+            color: #ffffff;
             text-align: start;
           }
-          .sub-title-ar {
-            text-align: end;
-          }
-
           .number {
             display: flex;
             // 与任务文案同宽并居中，保证奖励数值在文案下方居中显示
@@ -612,14 +652,14 @@ onMounted(() => {
               font-weight: bold;
               font-size: 14px;
               color: #ffffff;
-              line-height: 18px;
+              line-height: 21px;
               text-align: left;
               font-style: normal;
             }
             > img {
               width: 18px;
               height: 18px;
-              margin-inline: 2px;
+              margin-inline-start: -2px;
               object-fit: contain;
             }
           }
@@ -630,9 +670,13 @@ onMounted(() => {
           box-sizing: border-box;
           font-weight: bold;
           font-size: 14px;
-          line-height: 16px;
+          line-height: 14px;
           text-align: center;
           font-style: normal;
+          // flex 居中，避免行高与边框叠加导致文字偏上/偏左
+          display: flex;
+          justify-content: center;
+          align-items: center;
           // 紫色底 + 渐变描边 + 投影 + 12px 圆角
           // border-image 与 border-radius 互斥，改用透明边框 + 双层背景实现渐变描边
           border-radius: 12px;

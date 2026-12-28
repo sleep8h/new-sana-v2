@@ -258,16 +258,15 @@ const getActivityNewYear2026List = async () => {
 
 const getNewYear2026RankRewards = async () => {
   try {
-    const res = await get("/h5doings/activity/ramadan2026/rankRewards", {
+    const res = await get("/h5doings/activity/ramadan2026/rankRewardsV2", {
       uid: store.uid,
       groupType: 1,
       ticket: store.ticket,
       language: store.language,
     });
     if (res && res.code === 200) {
-      const obj = res.data;
-      const values = Object.values(obj);
-      values.forEach((item) => {
+      // V2 接口直接返回数组（不再包一层 Map）：每个元素是一组奖励
+      (res.data || []).forEach((item) => {
         signRewardOriginList.value.push(...item);
       });
     } else {
@@ -458,6 +457,9 @@ onUnmounted(() => {
       display: flex;
       justify-content: center;
       align-items: center;
+      // 数字图片固定按 LTR 排列：阿语 RTL 下 flex 主轴翻转会把 15,000,000 显示成 00000051
+      direction: ltr;
+      unicode-bidi: isolate;
       > img {
         height: 62px;
         width: auto;
