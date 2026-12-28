@@ -11,7 +11,9 @@
           <div class="avatar-list">
             <div
               class="avatar"
-              v-for="(item, index) in lampFullUsers.length === 0 ? 3 : lampFullUsers.slice(0, 3)"
+              v-for="(item, index) in lampFullUsers.length === 0
+                ? 3
+                : lampFullUsers.slice(0, 3)"
               :key="index"
             >
               <img :src="item.avatar" alt="" />
@@ -19,17 +21,11 @@
           </div>
           <div class="desc">{{ $t("newYear.hallOfFame") }}</div>
         </div>
-        <img src="@/assets/activity/newYear/light/lamp-right.png" alt="" class="right-icon" />
-      </div>
-      <div class="line">
-        <div class="line-bg">
-          <div class="line-bg-cur" :style="`height: ${heightFn()}`">
-            <div class="line-bg-show"></div>
-          </div>
-        </div>+
-      </div>
-      <div class="light-star">
-        <img :src="lightStar" alt="" />
+        <img
+          src="@/assets/activity/newYear/light/lamp-right.png"
+          alt=""
+          class="right-icon"
+        />
       </div>
       <div class="my-new-moon">
         <span class="label">{{ $t("newYear.myStarlightLabel") }}</span>
@@ -38,11 +34,13 @@
       <div class="level-list">
         <div
           class="level-item"
+          :class="`level-item-${index + 1}`"
           v-for="(item, index) in levelList"
           :key="index"
-          :style="{ insetInlineStart: `${levelPos[index].start}px`, top: `${levelPos[index].top}px` }"
         >
-          <div class="lv-label">{{ `LV${item.lampLevel}` }}</div>
+          <div class="lv-label">
+            <span>{{ `LV${item.lampLevel}` }}</span>
+          </div>
           <div class="gift-img">
             <img :src="item.giftImg" alt="" v-if="item.giftImg" />
           </div>
@@ -59,19 +57,32 @@
       <div class="task-list">
         <div class="item" v-for="(item, index) in taskVOList" :key="index">
           <div class="sub-title-number">
-            <div class="sub-title" :class="{ 'sub-title-ar': store.language === 'ar' }">
+            <div
+              class="sub-title"
+              :class="{ 'sub-title-ar': store.language === 'ar' }"
+            >
               {{ `${store.language === "ar" ? item.descAr : item.descEn}` }}
             </div>
             <div class="number">
               <span>{{ item.exp }}</span>
             </div>
           </div>
-          <div class="task-progress">{{ `${item.finishProcess}/${item.process}` }}</div>
+          <div class="task-progress">
+            {{ `${item.finishProcess}/${item.process}` }}
+          </div>
         </div>
       </div>
     </div>
-    <tipToast v-model:isShow="tipShow" :content="$t('newYear.hallOfFameTip')" @close="tipShow = false" />
-    <hallOfFame v-model:isShow="hallOfFameShow" @close="hallOfFameShow = false" :list="lampFullUsers" />
+    <tipToast
+      v-model:isShow="tipShow"
+      :content="$t('newYear.hallOfFameTip')"
+      @close="tipShow = false"
+    />
+    <hallOfFame
+      v-model:isShow="hallOfFameShow"
+      @close="hallOfFameShow = false"
+      :list="lampFullUsers"
+    />
   </div>
 </template>
 
@@ -92,7 +103,6 @@ import box5 from "@/assets/activity/newYear/light/box5.png";
 import box6 from "@/assets/activity/newYear/light/box6.png";
 import box7 from "@/assets/activity/newYear/light/box7.png";
 import box8 from "@/assets/activity/newYear/light/box8.png";
-import lightStar from "@/assets/activity/newYear/light/light.png";
 // 定义emit
 const emit = defineEmits(["timeChange"]);
 
@@ -117,21 +127,20 @@ const tipShow = ref(false);
 const hallOfFameShow = ref(false);
 const lampFullUsers = ref([]);
 
-// 档位卡片在面板内的位置：LV1 居中、LV2~LV7 左右交错、LV8 居中
+// 档位卡片位置改由样式类 .level-item-1 ~ .level-item-8 控制（见 style）
 // 卡片宽 137，居中 start = (368 - 137) / 2 = 115.5
-const levelPos = [
-  { start: 116, top: 236 },
-  { start: 34, top: 366 },
-  { start: 197, top: 366 },
-  { start: 34, top: 500 },
-  { start: 197, top: 500 },
-  { start: 34, top: 634 },
-  { start: 197, top: 634 },
-  { start: 116, top: 768 },
-];
 
 // 各档位对应的礼盒图，键为 lampLevel
-const boxImages = { 1: box1, 2: box2, 3: box3, 4: box4, 5: box5, 6: box6, 7: box7, 8: box8 };
+const boxImages = {
+  1: box1,
+  2: box2,
+  3: box3,
+  4: box4,
+  5: box5,
+  6: box6,
+  7: box7,
+  8: box8,
+};
 
 // 按 LV1 → LV8 展示，礼盒图取对应档位的静态资源
 const levelList = computed(() =>
@@ -247,18 +256,42 @@ onMounted(() => {
     height: 970px;
     box-sizing: border-box;
     padding-top: 56px;
-    background: url("@/assets/activity/newYear/light/bg_giftbox.png") no-repeat bottom center;
+    background: url("@/assets/activity/newYear/light/bg_giftbox.png") no-repeat
+      bottom center;
     background-size: 100% 100%;
     margin-top: 35px;
     margin-bottom: 35px;
     position: relative;
+    > .title {
+      width: 260px;
+      height: 53px;
+      position: absolute;
+      top: -19px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: url("@/assets/activity/newYear/sign_reward_title.png")
+        no-repeat bottom center;
+      background-size: cover;
+      > span {
+        font-weight: bold;
+        font-size: 16px;
+        color: #ffe638;
+        line-height: 22px;
+        text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.24);
+        text-align: center;
+      }
+    }
     .text {
       width: 311px;
       height: 98px;
       box-sizing: border-box;
       margin: 0 auto 18px;
       padding: 15px 27px;
-      background: url("@/assets/activity/newYear/light/bg_giftbox_text.png") no-repeat center center;
+      background: url("@/assets/activity/newYear/light/bg_giftbox_text.png")
+        no-repeat center center;
       background-size: 100% 100%;
       font-size: 12px;
       color: #fff099;
@@ -280,8 +313,10 @@ onMounted(() => {
       justify-content: center;
       align-items: center;
       text-align: center;
-      > .label,
-      > .value {
+      font-weight: bold;
+      font-size: 10px;
+      line-height: 12px;
+      > .label {
         background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
         -webkit-background-clip: text;
         background-clip: text;
@@ -289,20 +324,13 @@ onMounted(() => {
         filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
         white-space: nowrap;
       }
-      > .label {
-        font-weight: bold;
-        font-size: 10px;
-        line-height: 12px;
-      }
       > .value {
-        font-weight: bold;
-        font-size: 12px;
-        line-height: 15px;
+        color: #ffffff;
       }
     }
     .level-list {
       position: absolute;
-      top: 0;
+      top: 172px;
       left: 0;
       width: 368px;
       height: 100%;
@@ -313,52 +341,119 @@ onMounted(() => {
         width: 137px;
         height: 140px;
         box-sizing: border-box;
-        padding: 8px 0 10px;
-        background: url("@/assets/activity/newYear/light/bg_giftbox_item.png") no-repeat center center;
+        background: url("@/assets/activity/newYear/light/bg_giftbox_item.png")
+          no-repeat center center;
         background-size: 100% 100%;
         display: flex;
         flex-direction: column;
         justify-content: flex-start;
         align-items: center;
+
+        // LV1 居中、LV2~LV7 左右交错、LV8 居中（逻辑属性，RTL 自动镜像）
+        &.level-item-1 {
+          top: 8px;
+          left: 50%;
+          transform: translateX(-50%);
+        }
+        &.level-item-2 {
+          top: 167px;
+          left: 21px;
+        }
+        &.level-item-3 {
+          top: 167px;
+          right: 21px;
+        }
+        &.level-item-4 {
+          top: 500px;
+          left: 34px;
+        }
+        &.level-item-5 {
+          top: 500px;
+          left: 197px;
+        }
+        &.level-item-6 {
+          top: 634px;
+          left: 34px;
+        }
+        &.level-item-7 {
+          top: 634px;
+          left: 197px;
+        }
+        &.level-item-8 {
+          top: 768px;
+          left: 116px;
+        }
+
         > .lv-label {
+          width: 86px;
+          height: 25px;
+          line-height: 25px;
+          position: absolute;
+          top: -8px;
+          left: 50%;
+          transform: translateX(-50%);
+          box-sizing: border-box;
+          border: 2px solid transparent;
+          border-radius: 12px;
+          background:
+            linear-gradient(0deg, #8c3fd9, #8c3fd9) padding-box,
+            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
+              border-box;
+          display: flex;
+          justify-content: center;
+          align-items: center;
           font-weight: bold;
-          font-size: 14px;
-          color: #ffe638;
-          line-height: 18px;
+          font-size: 10px;
           text-align: center;
-          text-shadow:
-            1px 1px 0px #704405,
-            -1px -1px 0px #704405,
-            -1px 1px 0px #704405,
-            1px -1px 0px #704405;
+          > span {
+            background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+          }
         }
         > .gift-img {
-          flex: 1;
+          width: 166px;
+          height: 93px;
           display: flex;
           justify-content: center;
           align-items: center;
           > img {
-            height: 84px;
-            width: auto;
             max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
             object-fit: contain;
           }
         }
         > .lv-number {
+          position: absolute;
+          bottom: -8px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 86px;
+          height: 25px;
+          line-height: 25px;
+          box-sizing: border-box;
+          border: 2px solid transparent;
+          border-radius: 12px;
+          background:
+            linear-gradient(0deg, #8c3fd9, #8c3fd9) padding-box,
+            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
+              border-box;
           display: flex;
           justify-content: center;
           align-items: center;
+          font-weight: bold;
+          font-size: 10px;
+          text-align: center;
           > span {
-            font-weight: bold;
-            font-size: 13px;
-            color: #ffffff;
-            line-height: 18px;
-            text-align: center;
-            text-shadow:
-              1px 1px 0px #704405,
-              -1px -1px 0px #704405,
-              -1px 1px 0px #704405,
-              1px -1px 0px #704405;
+            background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
           }
         }
       }
@@ -372,7 +467,8 @@ onMounted(() => {
       display: flex;
       justify-content: flex-start;
       align-items: center;
-      background: url("@/assets/activity/newYear/light/bg_lamp_rank.png") no-repeat bottom center;
+      background: url("@/assets/activity/newYear/light/bg_lamp_rank.png")
+        no-repeat bottom center;
       background-size: cover;
       .left {
         width: 102px;
@@ -428,8 +524,33 @@ onMounted(() => {
     height: 682px;
     box-sizing: border-box;
     padding-top: 40px;
-    background: url("@/assets/activity/newYear/light/bg_task.png") no-repeat bottom center;
+    background: url("@/assets/activity/newYear/light/bg_task.png") no-repeat
+      bottom center;
     background-size: 100% 642px;
+    position: relative;
+    .title {
+      top: -24px;
+      width: 260px;
+      height: 53px;
+      position: absolute;
+      top: -19px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: url("@/assets/activity/newYear/sign_reward_title.png")
+        no-repeat bottom center;
+      background-size: cover;
+      > span {
+        font-weight: bold;
+        font-size: 16px;
+        color: #ffe638;
+        line-height: 22px;
+        text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.24);
+        text-align: center;
+      }
+    }
     .task-list {
       width: 333px;
       height: 540px;
@@ -445,7 +566,8 @@ onMounted(() => {
         align-items: center;
         width: 333px;
         height: 85px;
-        background: url("@/assets/activity/newYear/light/bg_task_item.png") no-repeat bottom center;
+        background: url("@/assets/activity/newYear/light/bg_task_item.png")
+          no-repeat bottom center;
         background-size: cover;
         flex-shrink: 0;
         box-sizing: border-box;
@@ -497,36 +619,6 @@ onMounted(() => {
           font-style: normal;
         }
       }
-    }
-  }
-  // 标题
-  .lamp,
-  .task {
-    > .title {
-      width: 260px;
-      height: 53px;
-      position: absolute;
-      top: -19px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      background: url("@/assets/activity/newYear/sign_reward_title.png") no-repeat bottom center;
-      background-size: cover;
-      > span {
-        font-weight: bold;
-        font-size: 16px;
-        color: #ffe638;
-        line-height: 22px;
-        text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.24);
-        text-align: center;
-      }
-    }
-  }
-  .task {
-    > .title {
-      top: -24px;
     }
   }
 }

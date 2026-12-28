@@ -7,8 +7,8 @@ const routes = [
     // component: () => import('../views/home/index.vue')
     // component: () => import("../views/activity/celebrityGifts/index.vue"),
     // component: () => import("../views/activity/dragonsWealth/index.vue"),
-    // component: () => import("../views/activity/newCp/index.vue"),
-    component: () => import("../views/activity/newYear/index.vue"),
+    component: () => import("../views/activity/newCp/index.vue"),
+    // component: () => import("../views/activity/newYear/index.vue"),
   },
   {
     path: "/:pathMatch(.*)*",

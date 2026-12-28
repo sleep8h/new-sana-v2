@@ -49,7 +49,7 @@
             <!-- 没有 CP 时同样展示两个头像：左侧自己、右侧默认 CP 头像 -->
             <div class="train-cp">
               <div class="avatar">
-                <img :src="selfInfo.avatar || defaultAvatar" alt="" />
+                <img :src="selfAvatar" alt="" />
               </div>
               <div class="re-avatar">
                 <img
@@ -193,8 +193,12 @@ const props = defineProps({
 const emit = defineEmits(["open-choose", "open-reward", "refresh"]);
 
 const selfCp = computed(() => props.pageData.selectedCp || {});
-// 自己的信息：头像取 selfInfo.avatar（selectedCp.avatar 是 CP 头像）
-const selfInfo = computed(() => props.pageData.selfInfo || {});
+// 自己的头像：有 CP 时取 selectedCp.avatar，没有 CP 时取 page 接口的 avatar，都没有才用默认图
+const selfAvatar = computed(
+  () =>
+    (selfCp.value.uid ? selfCp.value.avatar : props.pageData.avatar) ||
+    defaultAvatar,
+);
 // 是否已有 CP：没有 CP 时把「切换」按钮换成「如何成为 CP」入口
 const hasCp = computed(() => Boolean(selfCp.value.uid));
 // rankRewardsV2(groupType=1) 返回数组，与 giftPacks 按下标一一对应
@@ -540,9 +544,11 @@ const onClaim = async (pack) => {
       // 卡片内部（头像行 + 爱心值胶囊）按 LTR 排版，否则阿语下 flex-start 翻到右侧，与 left:0 的胶囊错位
       direction: ltr;
 
-      // 当前 CP 未达到该档位：卡片整体置灰
+      // 当前 CP 未达到该档位：头像保持原色，只置灰下方的爱心值
       &.is-locked {
-        filter: grayscale(1);
+        .badge-love {
+          filter: grayscale(1);
+        }
       }
 
       // 每个卡片的位置按类名固定（left/top 为卡片中心，相对长图的百分比）

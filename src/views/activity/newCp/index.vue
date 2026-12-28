@@ -18,7 +18,9 @@
         {{ t("cp.rule") }}
       </div>
       <!-- 签到入口按钮（打开签到弹窗） -->
-      <div class="sign-entry" @click="showSign = true"></div>
+      <div class="sign-entry" @click="showSign = true">
+        <span class="sign-text"><span>{{ t("cp.checkIn") }}</span></span>
+      </div>
       <!-- 双倒计时（周/月） -->
       <div class="count-wrap">
         <div class="count-item">{{ t("cp.weekCountdown") }}: {{ weekCountdownText }}</div>
@@ -72,7 +74,7 @@
           :key="index"
           @click="tabChange(item)"
         >
-          <span>{{ item.text }}</span>
+          <span :style="tabTextStyle(item.text)">{{ item.text }}</span>
         </div>
       </div>
     </div>
@@ -179,6 +181,13 @@ const tabList = [
 
 const tabChange = (item) => {
   curTab.value = item.value;
+};
+
+// 仅超长文案（如葡语 "Montanha-russa do Amor"）降字号；其余语言统一按设计稿 14px
+const tabTextStyle = (text) => {
+  const len = (text || "").length;
+  if (len > 19) return { fontSize: "10px", lineHeight: "12px" };
+  return {};
 };
 
 const onRule = () => {
@@ -333,6 +342,29 @@ onUnmounted(() => {
       background: url("@/assets/activity/newCp/signInBtn.png") center center no-repeat;
       background-size: 100% 100%;
       cursor: pointer;
+
+      // 按钮下方的签到文案（signText 金色胶囊底，多语言）
+      .sign-text {
+        position: absolute;
+        top: 56px;
+        left: 12px;
+        width: 58px;
+        height: 16px;
+        line-height: 16px;
+        background: url("@/assets/activity/newCp/signText.png") center center no-repeat;
+        background-size: 100% 100%;
+        font-family: Inter, sans-serif;
+        font-size: 10px;
+        font-weight: bold;
+        text-align: center;
+        white-space: nowrap;
+        >span{
+          background: linear-gradient(180deg, #FF007B 0%, #E3006D 27.94%, #E3006D 27.94%, #99004A 100%);
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
+        }
+      }
     }
     // 倒计时
     .count-wrap {
@@ -365,11 +397,11 @@ onUnmounted(() => {
     .ferris-wrap {
       position: absolute;
       // top: 246px;
-      top: 276px;
+      top: 246px;
       left: 3px;
       right: 0;
       width: 379px;
-      height: 402px;
+      height: 462px;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -559,6 +591,13 @@ onUnmounted(() => {
         > span {
           position: relative;
           z-index: 1;
+          // 限制在 tab 背景的装饰区域内，长文案自动换行而不是撑出去
+          display: block;
+          width: 104px;
+          box-sizing: border-box;
+          padding: 0 2px;
+          text-align: center;
+          word-break: break-word;
         }
 
         &::before {
