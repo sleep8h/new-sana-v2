@@ -193,14 +193,12 @@ const props = defineProps({
 const emit = defineEmits(["open-choose", "open-reward", "refresh"]);
 
 const selfCp = computed(() => props.pageData.selectedCp || {});
-// 自己的头像：有 CP 时取 selectedCp.avatar，没有 CP 时取 page 接口的 avatar，都没有才用默认图
+// 自己的头像：selectedCp.avatar（无 CP 时接口也返回自己的信息），兜底 page.avatar / 默认图
 const selfAvatar = computed(
-  () =>
-    (selfCp.value.uid ? selfCp.value.avatar : props.pageData.avatar) ||
-    defaultAvatar,
+  () => selfCp.value.avatar || props.pageData.avatar || defaultAvatar,
 );
-// 是否已有 CP：没有 CP 时把「切换」按钮换成「如何成为 CP」入口
-const hasCp = computed(() => Boolean(selfCp.value.uid));
+// 是否已有 CP：无 CP 时接口仍返回自己的信息（uid 有值、cpUid 为空），所以用 cpUid 判定
+const hasCp = computed(() => Boolean(selfCp.value.cpUid));
 // rankRewardsV2(groupType=1) 返回数组，与 giftPacks 按下标一一对应
 const rewardList = ref([]);
 // 保留 page 档位数据，并使用同下标的 rankRewardsV2 数据覆盖原 rewards

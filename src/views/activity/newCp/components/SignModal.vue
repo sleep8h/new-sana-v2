@@ -113,9 +113,9 @@ const emit = defineEmits(["close", "refresh"]);
 
 // 签到状态（ActivityCp2026SignVO）
 const signInfo = ref(props.pageData.signInfo || {});
-// 当前选中的 CP：优先取 selectedCp，兜底用 signInfo.cpUid
+// 当前选中的 CP：优先取 selectedCp.cpUid（无 CP 时 selectedCp.uid 是自己），兜底用 signInfo.cpUid
 const selectedUid = ref(
-  props.pageData.selectedCp?.uid ?? props.pageData.signInfo?.cpUid,
+  props.pageData.selectedCp?.cpUid ?? props.pageData.signInfo?.cpUid,
 );
 // 我的 CP 列表：按今日签到完成度（signStatus 0~3）从高到低排序，同分保持接口原顺序（亲密值倒序）
 const cpList = computed(() => {
@@ -137,7 +137,7 @@ watch(
     if (Array.isArray(v?.cpList)) cpLoading.value = false;
     if (v?.signInfo) signInfo.value = v.signInfo;
     if (!selectedUid.value) {
-      selectedUid.value = v?.selectedCp?.uid ?? v?.signInfo?.cpUid;
+      selectedUid.value = v?.selectedCp?.cpUid ?? v?.signInfo?.cpUid;
     }
   },
   { deep: true },
