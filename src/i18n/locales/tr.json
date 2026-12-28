@@ -522,6 +522,7 @@
     "prayerDayRanking": "Wish Day Ranking",
     "reward": "Reward",
     "lightUpGiftBox": "Light up the New Year Gift Box",
+    "giftBoxTitle": "LV{number} Yeni Yıl Hediye Kutusu",
     "task": "Daily Tasks",
     "giftBoxText": "Completing daily tasks can earn starlight. Accumulated starlight will automatically light up the New Year Gift Box and win rewards. Tap the gift box to view the rewards.",
     "myStarlight": "My Starlight: {number}",

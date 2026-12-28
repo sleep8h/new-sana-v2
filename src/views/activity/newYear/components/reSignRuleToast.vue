@@ -8,12 +8,19 @@
       <div class="content">
         <p>{{ $t("newYear.reSignRulesText") }}</p>
       </div>
-      <div class="toast-close" @click="closeModal"></div>
+      <div
+        class="toast-close"
+        :class="{ 'press-active': activePress === 'close' }"
+        @click="pressClick('close', () => closeModal())"
+        @animationend="onPressEnd"
+      ></div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { ref } from "vue";
+
 const props = defineProps({
   isShow: {
     //是否显示
@@ -32,6 +39,23 @@ const emit = defineEmits(["update:isShow", "close"]);
 const closeModal = () => {
   emit("update:isShow", false);
   emit("close");
+};
+
+// 点击态：按下动画播放完再执行原点击逻辑
+const activePress = ref("");
+let pendingPressAction = null;
+const pressClick = (key, action) => {
+  if (activePress.value) return;
+  activePress.value = key;
+  pendingPressAction = action;
+};
+const onPressEnd = (e) => {
+  // 只响应自身动画，忽略子元素动画冒泡
+  if (e.target !== e.currentTarget) return;
+  activePress.value = "";
+  const action = pendingPressAction;
+  pendingPressAction = null;
+  if (action) action();
 };
 </script>
 
@@ -95,6 +119,23 @@ const closeModal = () => {
         right: auto;
       }
     }
+  }
+}
+
+// 点击态：按下缩小提亮再回弹（用独立 scale 属性，避免覆盖已有的 transform 定位）
+.press-active {
+  animation: press-scale 0.3s ease;
+}
+
+@keyframes press-scale {
+  0%,
+  100% {
+    scale: 1;
+    filter: brightness(1);
+  }
+  50% {
+    scale: 0.92;
+    filter: brightness(1.15);
   }
 }
 </style>

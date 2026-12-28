@@ -5,28 +5,49 @@
     <div class="toast-content">
       <div class="title">{{ $t("newYear.rankingReward") }}</div>
       <div class="content">
-        <div class="top-item" v-for="(item, index) in list" :key="index">
-          <div class="top">{{ `Top${index + 1}` }}</div>
-          <div class="list">
-            <div class="item" v-for="(items, indexs) in item" :key="indexs">
-              <div class="gift-img">
-                <div class="reward-img">
-                  <img :src="items.rewardUrl" alt="" />
-                </div>
+        <!-- 骨架屏 -->
+        <template v-if="loading">
+          <div class="top-item" v-for="n in 4" :key="n">
+            <div class="skeleton sk-top"></div>
+            <div class="list">
+              <div class="item sk-item" v-for="m in 3" :key="m">
+                <div class="skeleton sk-gift"></div>
+                <div class="skeleton sk-info"></div>
               </div>
-              <sanaAutoText class="gift-info" :key="new Date().getTime()">
-                {{ `${store.language === "ar" ? items.rewardNameAr : items.rewardName} x${items.rewardValue}` }}
-              </sanaAutoText>
             </div>
           </div>
-        </div>
+        </template>
+        <template v-else>
+          <!-- 第 4 到第 10 名奖励相同，只展示第 4 组并合并标题为 Top4-10 -->
+          <div class="top-item" v-for="(item, index) in list.slice(0, 4)" :key="index">
+            <div class="top">{{ index === 3 ? "Top4-10" : `Top${index + 1}` }}</div>
+            <div class="list">
+              <div class="item" v-for="(items, indexs) in item" :key="indexs">
+                <div class="gift-img">
+                  <div class="reward-img">
+                    <img :src="items.rewardUrl" alt="" />
+                  </div>
+                </div>
+                <sanaAutoText class="gift-info" :key="new Date().getTime()">
+                  {{ `${store.language === "ar" ? items.rewardNameAr : items.rewardName} x${items.rewardValue}` }}
+                </sanaAutoText>
+              </div>
+            </div>
+          </div>
+        </template>
       </div>
-      <div class="toast-close" @click="closeModal"></div>
+      <div
+        class="toast-close"
+        :class="{ 'press-active': activePress === 'close' }"
+        @click="pressClick('close', () => closeModal())"
+        @animationend="onPressEnd"
+      ></div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { ref } from "vue";
 import { useMainStore } from "@/pinia/index.js";
 const store = useMainStore();
 const props = defineProps({
@@ -45,6 +66,11 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  loading: {
+    //是否展示骨架屏
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(["update:isShow", "close"]);
@@ -52,6 +78,23 @@ const emit = defineEmits(["update:isShow", "close"]);
 const closeModal = () => {
   emit("update:isShow", false);
   emit("close");
+};
+
+// 点击态：按下动画播放完再执行原点击逻辑
+const activePress = ref("");
+let pendingPressAction = null;
+const pressClick = (key, action) => {
+  if (activePress.value) return;
+  activePress.value = key;
+  pendingPressAction = action;
+};
+const onPressEnd = (e) => {
+  // 只响应自身动画，忽略子元素动画冒泡
+  if (e.target !== e.currentTarget) return;
+  activePress.value = "";
+  const action = pendingPressAction;
+  pendingPressAction = null;
+  if (action) action();
 };
 </script>
 
@@ -70,7 +113,7 @@ const closeModal = () => {
   .toast-mask {
     width: 100vw;
     height: 100vh;
-    background: rgba(0, 0, 0, 0.75);
+    background: rgba(0, 0, 0, 0.55);
     position: fixed;
     top: 0;
     left: 0;
@@ -193,6 +236,68 @@ const closeModal = () => {
         left: 15px;
       }
     }
+    // 骨架屏
+    .skeleton {
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.12) 25%,
+        rgba(255, 255, 255, 0.3) 37%,
+        rgba(255, 255, 255, 0.12) 63%
+      );
+      background-size: 400% 100%;
+      animation: skeleton-shimmer 1.4s ease infinite;
+      border-radius: 6px;
+    }
+    .sk-top {
+      width: 90px;
+      height: 14px;
+      margin-bottom: 8px;
+    }
+    .sk-item {
+      width: 106px;
+      height: 127px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+    }
+    .sk-gift {
+      width: 100px;
+      height: 90px;
+      border-radius: 10px;
+      margin-bottom: 5px;
+    }
+    .sk-info {
+      width: 80px;
+      height: 14px;
+      border-radius: 7px;
+    }
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+// 点击态：按下缩小提亮再回弹（用独立 scale 属性，避免覆盖已有的 transform 定位）
+.press-active {
+  animation: press-scale 0.3s ease;
+}
+
+@keyframes press-scale {
+  0%,
+  100% {
+    scale: 1;
+    filter: brightness(1);
+  }
+  50% {
+    scale: 0.92;
+    filter: brightness(1.15);
   }
 }
 </style>

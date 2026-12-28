@@ -6,8 +6,8 @@
       <div
         v-for="item in tabList"
         :key="item.value"
-        :class="['tab-item', { 'tab-item-show': curTab === item.value }]"
-        @click="changeTab(item)"
+        :class="['tab-item', { 'tab-item-show': curTab === item.value, 'tab-item-active': activeTab === item.value }]"
+        @click="onTabClick(item)"
       >
         {{ item.text }}
       </div>
@@ -20,111 +20,153 @@
       <div class="rank-panel-title">
         <span>{{ $t("newYear.rankingReward") }}</span>
       </div>
-      <div
-        class="arrow arrow-left"
-        v-if="showLeftArrow"
-        @click="onLeftArrow"
-      ></div>
-      <div
-        class="arrow arrow-right"
-        v-if="showRightArrow"
-        @click="onRightArrow"
-      ></div>
-      <Swiper
-        class="reward-swiper"
-        :initial-slide="index"
-        :slides-per-view="1"
-        :dir="isAr ? 'rtl' : 'ltr'"
-        ref="mySwiper"
-        :space-between="0"
-        @slideChange="onSwiperChange"
-        style="height: 100%"
-      >
-        <SwiperSlide v-for="(item, idx) in rewardSlides" :key="idx">
-          <div class="tier-label" :class="'tier-' + Math.min(idx, 3)"></div>
-          <div class="reward-list">
-            <div
-              class="reward-item"
-              v-for="(items, indexs) in item"
-              :key="indexs"
-            >
-              <div class="reward-img">
-                <div class="reward-img-box">
-                  <img :src="items.rewardUrl" alt="" />
+      <!-- 奖励骨架屏 -->
+      <div class="reward-list" v-if="loading">
+        <div class="reward-item" v-for="n in 4" :key="n">
+          <div class="skeleton sk-reward-img"></div>
+          <div class="skeleton sk-reward-name"></div>
+        </div>
+      </div>
+      <template v-else>
+        <div
+          class="arrow arrow-left"
+          :class="{ 'arrow-active': activeArrow === 'left' }"
+          v-if="showLeftArrow"
+          @click="onArrowClick('left')"
+        ></div>
+        <div
+          class="arrow arrow-right"
+          :class="{ 'arrow-active': activeArrow === 'right' }"
+          v-if="showRightArrow"
+          @click="onArrowClick('right')"
+        ></div>
+        <Swiper
+          class="reward-swiper"
+          :initial-slide="index"
+          :slides-per-view="1"
+          :dir="isAr ? 'rtl' : 'ltr'"
+          ref="mySwiper"
+          :space-between="0"
+          @slideChange="onSwiperChange"
+          style="height: 100%"
+        >
+          <SwiperSlide v-for="(item, idx) in rewardSlides" :key="idx">
+            <div class="tier-label" :class="'tier-' + Math.min(idx, 3)"></div>
+            <div class="reward-list">
+              <div class="reward-item" v-for="(items, indexs) in item" :key="indexs">
+                <div class="reward-img">
+                  <div class="reward-img-box">
+                    <img :src="items.rewardUrl" alt="" />
+                  </div>
                 </div>
+                <sanaAutoText class="reward-name">
+                  {{
+                    `${store.language === "ar" ? items.rewardNameAr : items.rewardName} ${items.rewardValue ? " * " + items.rewardValue : ""}`
+                  }}
+                </sanaAutoText>
               </div>
-              <sanaAutoText class="reward-name">
-                {{
-                  `${store.language === "ar" ? items.rewardNameAr : items.rewardName} ${items.rewardValue ? " * " + items.rewardValue : ""}`
-                }}
-              </sanaAutoText>
             </div>
-          </div>
-        </SwiperSlide>
-      </Swiper>
+          </SwiperSlide>
+        </Swiper>
+      </template>
     </div>
 
     <!-- TOP1 / TOP2 / TOP3 -->
-    <div
-      class="rank-podium"
-      :class="isCharm ? 'podium-charm' : 'podium-wealth'"
-    >
-      <div class="top1" v-if="rankList.length > 0">
+    <div class="rank-podium" :class="isCharm ? 'podium-charm' : 'podium-wealth'">
+      <div class="top1">
         <div class="avatar">
-          <div class="photo"><img :src="rankList[0].avatar" alt="" /></div>
+          <div class="photo">
+            <img v-if="!loading" :src="podiumList[0].avatar" alt="" />
+            <div class="skeleton sk-avatar" v-else></div>
+          </div>
           <div class="frame"></div>
         </div>
-        <div class="nick">{{ rankList[0].nick }}</div>
+        <div class="nick">
+          <span class="skeleton sk-bar" v-if="loading"></span>
+          <span class="nick-text" v-else>{{ podiumList[0].nick }}</span>
+        </div>
         <div class="value">
-          <img src="@/assets/activity/newYear/rank/icon_coin.png" alt="" />
-          <span>{{ formatNumber(rankList[0].integral) }}</span>
+          <template v-if="loading">
+            <span class="skeleton sk-bar"></span>
+          </template>
+          <template v-else>
+            <img src="@/assets/activity/newYear/rank/icon_coin.png" alt="" />
+            <span>{{ formatNumber(podiumList[0].integral) }}</span>
+          </template>
         </div>
       </div>
 
-      <div class="top2" v-if="rankList.length > 1">
+      <div class="top2">
         <div class="avatar">
-          <div class="photo"><img :src="rankList[1].avatar" alt="" /></div>
+          <div class="photo">
+            <img v-if="!loading" :src="podiumList[1].avatar" alt="" />
+            <div class="skeleton sk-avatar" v-else></div>
+          </div>
           <div class="frame"></div>
         </div>
-        <div class="nick">{{ rankList[1].nick }}</div>
+        <div class="nick">
+          <span class="skeleton sk-bar" v-if="loading"></span>
+          <span class="nick-text" v-else>{{ podiumList[1].nick }}</span>
+        </div>
         <div class="value">
-          <img src="@/assets/activity/newYear/rank/icon_coin.png" alt="" />
-          <span>{{ formatNumber(rankList[1].integral) }}</span>
+          <template v-if="loading">
+            <span class="skeleton sk-bar"></span>
+          </template>
+          <template v-else>
+            <img src="@/assets/activity/newYear/rank/icon_coin.png" alt="" />
+            <span>{{ formatNumber(podiumList[1].integral) }}</span>
+          </template>
         </div>
       </div>
 
-      <div class="top3" v-if="rankList.length > 2">
+      <div class="top3">
         <div class="avatar">
-          <div class="photo"><img :src="rankList[2].avatar" alt="" /></div>
+          <div class="photo">
+            <img v-if="!loading" :src="podiumList[2].avatar" alt="" />
+            <div class="skeleton sk-avatar" v-else></div>
+          </div>
           <div class="frame"></div>
         </div>
-        <div class="nick">{{ rankList[2].nick }}</div>
+        <div class="nick">
+          <span class="skeleton sk-bar" v-if="loading"></span>
+          <span class="nick-text" v-else>{{ podiumList[2].nick }}</span>
+        </div>
         <div class="value">
-          <img src="@/assets/activity/newYear/rank/icon_coin.png" alt="" />
-          <span>{{ formatNumber(rankList[2].integral) }}</span>
+          <template v-if="loading">
+            <span class="skeleton sk-bar"></span>
+          </template>
+          <template v-else>
+            <img src="@/assets/activity/newYear/rank/icon_coin.png" alt="" />
+            <span>{{ formatNumber(podiumList[2].integral) }}</span>
+          </template>
         </div>
       </div>
     </div>
 
     <!-- 第 4 名及以后 -->
     <div class="rank-list-wrap">
-      <div class="rank-list" v-if="rankList.length > 3">
-        <div
-          class="rank-item"
-          v-for="(item, idx) in rankList.slice(3)"
-          :key="idx"
-          :class="'row-' + rowStyle(idx)"
-        >
-          <div class="sort">{{ item.index === 0 ? "99+" : item.index }}</div>
-          <div class="row-avatar">
-            <img :src="item.avatar" alt="" />
+      <div class="rank-list" v-if="loading || rankList.length > 3">
+        <div class="rank-item" v-for="(item, idx) in listRows" :key="idx" :class="'row-' + rowStyle(idx)">
+          <div class="sort">
+            <span class="skeleton sk-sort" v-if="loading"></span>
+            <template v-else>{{ item.index === 0 ? "99+" : item.index }}</template>
           </div>
-          <div class="name" :class="{ 'name-ar': store.language === 'ar' }">
-            {{ item.nick }}
+          <div class="row-avatar">
+            <img v-if="!loading" :src="item.avatar" alt="" />
+            <div class="skeleton sk-avatar" v-else></div>
+          </div>
+          <div class="name">
+            <span class="skeleton sk-name" v-if="loading"></span>
+            <template v-else>{{ item.nick }}</template>
           </div>
           <div class="value">
-            <img src="@/assets/activity/newYear/rank/icon_coin.png" alt="" />
-            <span>{{ formatNumber(item.integral) }}</span>
+            <template v-if="loading">
+              <span class="skeleton sk-value"></span>
+            </template>
+            <template v-else>
+              <img src="@/assets/activity/newYear/rank/icon_coin.png" alt="" />
+              <span>{{ formatNumber(item.integral) }}</span>
+            </template>
           </div>
         </div>
       </div>
@@ -132,23 +174,33 @@
 
     <!-- 我的排名 -->
     <div class="rank-my" v-if="myInfo">
-      <div class="sort">{{ myInfo.index === 0 ? "99+" : myInfo.index }}</div>
+      <div class="sort">
+        <span class="skeleton sk-sort" v-if="loading"></span>
+        <template v-else>{{ myInfo.index === 0 ? "99+" : myInfo.index }}</template>
+      </div>
       <div class="row-avatar">
-        <img :src="myInfo.avatar" alt="" />
+        <img v-if="!loading" :src="myInfo.avatar" alt="" />
+        <div class="skeleton sk-avatar" v-else></div>
       </div>
       <div class="name" :class="{ 'name-ar': store.language === 'ar' }">
-        {{ myInfo.nick }}
+        <span class="skeleton sk-name" v-if="loading"></span>
+        <template v-else>{{ myInfo.nick }}</template>
       </div>
       <div class="value">
-        <img src="@/assets/activity/newYear/rank/icon_coin.png" alt="" />
-        <span>{{ formatNumber(myInfo.integral) }}</span>
+        <template v-if="loading">
+          <span class="skeleton sk-value"></span>
+        </template>
+        <template v-else>
+          <img src="@/assets/activity/newYear/rank/icon_coin.png" alt="" />
+          <span>{{ formatNumber(myInfo.integral) }}</span>
+        </template>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { showToast } from "vant";
 import { Swiper, SwiperSlide } from "swiper/vue";
@@ -156,24 +208,6 @@ import "swiper/swiper-bundle.css";
 import { get } from "@/utils/http.js";
 import { useMainStore } from "@/pinia/index.js";
 import defaultAvatar from "@/assets/common/user-avatar-default.png";
-
-// 榜单假数据开关：true 时排行榜不调接口，奖励始终走接口
-const USE_MOCK = true;
-const MOCK_RANK = Array.from({ length: 12 }, (_, i) => ({
-  index: i + 1,
-  avatar: defaultAvatar,
-  nick: `Rose&Jack ${String(i + 1).padStart(2, "0")}`,
-  integral: [
-    999999, 888888, 777777, 666666, 555555, 444444, 333333, 222222, 111111,
-    99999, 8888, 666,
-  ][i],
-}));
-const MOCK_ME = {
-  index: 23,
-  avatar: defaultAvatar,
-  nick: "My Nickname",
-  integral: 520500,
-};
 
 const { t } = useI18n();
 const store = useMainStore();
@@ -192,6 +226,40 @@ const tabList = [
 const rewardList = ref([]);
 const rankList = ref([]);
 const myInfo = ref({});
+// 前三名占位：没有数据时也展示位置，默认头像 + 昵称占位文案 name + 数值 0
+const emptyTop = { avatar: defaultAvatar, nick: "name", integral: 0 };
+const podiumList = computed(() => [0, 1, 2].map((i) => rankList.value[i] || emptyTop));
+// 榜单 / 奖励加载中展示骨架屏
+const loading = ref(true);
+const skeletonRows = Array.from({ length: 6 }, (_, i) => i);
+// 加载中给 6 行占位，加载完成后展示第 4 名及以后
+const listRows = computed(() => (loading.value ? skeletonRows : rankList.value.slice(3)));
+
+// 拉取榜单和奖励，两者都完成后关闭骨架屏
+const loadData = async () => {
+  loading.value = true;
+  await Promise.all([getActivityNewYear2026Rank(), getNewYear2026rankRewards()]);
+  loading.value = false;
+};
+
+// 点击态动效时长，与样式里的 transition 保持一致：动效播完再执行切换 / 滑动
+const PRESS_MS = 140;
+// 正在播放点击态的 tab / 箭头
+const activeTab = ref(null);
+const activeArrow = ref("");
+let tabTimer = null;
+let arrowTimer = null;
+
+// 点 tab：先播点击态，结束后再切换榜单
+const onTabClick = (item) => {
+  if (activeTab.value !== null) return;
+  activeTab.value = item.value;
+  clearTimeout(tabTimer);
+  tabTimer = setTimeout(() => {
+    activeTab.value = null;
+    changeTab(item);
+  }, PRESS_MS);
+};
 
 // 切换 tab
 const changeTab = (item) => {
@@ -200,29 +268,14 @@ const changeTab = (item) => {
   curTab.value = item.value;
   rewardValue.value = item.rewardValue;
   index.value = 0;
-  if (USE_MOCK) {
-    loadMockRank();
-  } else {
-    getActivityNewYear2026Rank();
-  }
-  getNewYear2026rankRewards();
-};
-
-// 榜单假数据
-const loadMockRank = () => {
-  rankList.value = MOCK_RANK;
-  myInfo.value = MOCK_ME;
+  loadData();
 };
 
 // 第四到第十奖励相同，只保留前四组
 const rewardSlides = computed(() => (rewardList.value || []).slice(0, 4));
 
 // 上榜说明文案，语言包里带 <span class="hl"> 标签
-const descText = computed(() =>
-  isCharm.value
-    ? t("newYear.rankingRewardTextCharm")
-    : t("newYear.rankingRewardText"),
-);
+const descText = computed(() => (isCharm.value ? t("newYear.rankingRewardTextCharm") : t("newYear.rankingRewardText")));
 
 // 切换 swiper
 const onSwiperChange = (swiper) => {
@@ -242,20 +295,26 @@ const last = () => {
 };
 
 // 阿语下轮播方向翻转：左箭头是下一页，右箭头是上一页
-const showLeftArrow = computed(() =>
-  isAr.value ? index.value < rewardSlides.value.length - 1 : index.value > 0,
-);
-const showRightArrow = computed(() =>
-  isAr.value ? index.value > 0 : index.value < rewardSlides.value.length - 1,
-);
+const showLeftArrow = computed(() => (isAr.value ? index.value < rewardSlides.value.length - 1 : index.value > 0));
+const showRightArrow = computed(() => (isAr.value ? index.value > 0 : index.value < rewardSlides.value.length - 1));
 const onLeftArrow = () => (isAr.value ? next() : last());
 const onRightArrow = () => (isAr.value ? last() : next());
 
-// 第 4 名金色，之后按紫 / 蓝 / 蓝紫轮换
+// 点奖励箭头：先播点击态，结束后再滑动
+const onArrowClick = (dir) => {
+  if (activeArrow.value) return;
+  activeArrow.value = dir;
+  clearTimeout(arrowTimer);
+  arrowTimer = setTimeout(() => {
+    activeArrow.value = "";
+    dir === "left" ? onLeftArrow() : onRightArrow();
+  }, PRESS_MS);
+};
+
+// 列表前三条背景依次为金 / 紫 / 蓝，第四条起统一蓝紫
 const rowStyle = (idx) => {
-  if (idx === 0) return "gold";
-  const cycle = ["purple", "blue", "bluepurple"];
-  return cycle[(idx - 1) % 3];
+  const firstThree = ["gold", "purple", "blue"];
+  return firstThree[idx] || "bluepurple";
 };
 
 const formatNumber = (num) => {
@@ -308,12 +367,12 @@ const getNewYear2026rankRewards = async () => {
 };
 
 onMounted(() => {
-  if (USE_MOCK) {
-    loadMockRank();
-  } else {
-    getActivityNewYear2026Rank();
-  }
-  getNewYear2026rankRewards();
+  loadData();
+});
+
+onUnmounted(() => {
+  clearTimeout(tabTimer);
+  clearTimeout(arrowTimer);
 });
 </script>
 
@@ -322,7 +381,7 @@ onMounted(() => {
   width: 100%;
   min-height: 1749px;
   padding-top: 4px;
-  padding-bottom: 102px;
+  padding-bottom: 115px;
   box-sizing: border-box;
   position: relative;
 
@@ -336,16 +395,23 @@ onMounted(() => {
     .tab-item {
       width: 189px;
       height: 51px;
-      background: url("@/assets/activity/newYear/rank/pill_purple_light.png")
-        no-repeat center center;
+      background: url("@/assets/activity/newYear/rank/pill_purple_light.png") no-repeat center center;
       background-size: 100% 100%;
       display: flex;
       justify-content: center;
       align-items: center;
       font-weight: bold;
-      font-size: 22px;
+      font-size: 18px;
       line-height: 51px;
       color: #ffffff;
+      transition:
+        transform 0.14s ease,
+        filter 0.14s ease;
+      // 点击态：按下缩放并提亮，动效播完由 JS 执行切换
+      &.tab-item-active {
+        transform: scale(0.92);
+        filter: brightness(1.3);
+      }
     }
     .tab-item-show {
       background-image: url("@/assets/activity/newYear/rank/pill_purple_deep.png");
@@ -378,8 +444,7 @@ onMounted(() => {
     position: relative;
     z-index: 2;
     height: 513px;
-    background: url("@/assets/activity/newYear/rank/bg_panel.png") no-repeat top
-      center;
+    background: url("@/assets/activity/newYear/rank/bg_panel.png") no-repeat top center;
     background-size: 100% 100%;
     .rank-panel-title {
       position: absolute;
@@ -392,11 +457,10 @@ onMounted(() => {
       display: flex;
       justify-content: center;
       align-items: center;
-      background: url("@/assets/activity/newYear/rank/panel_title.png")
-        no-repeat top center;
+      background: url("@/assets/activity/newYear/rank/panel_title.png") no-repeat top center;
       background-size: 100% 100%;
       font-weight: bold;
-      font-size: 22px;
+      font-size: 20px;
       > span {
         background: linear-gradient(90deg, #f0c2ff 0%, #c619ff 100%);
         -webkit-background-clip: text;
@@ -418,6 +482,14 @@ onMounted(() => {
       background-position: center center;
       background-size: 100% 100%;
       z-index: 5;
+      transition:
+        transform 0.14s ease,
+        filter 0.14s ease;
+      // 点击态：按下缩放并提亮，动效播完由 JS 执行滑动
+      &.arrow-active {
+        transform: scale(0.88);
+        filter: brightness(1.35);
+      }
     }
     .arrow-left {
       left: 14px;
@@ -479,8 +551,7 @@ onMounted(() => {
         .reward-img {
           width: 100px;
           height: 100px;
-          background: url("@/assets/activity/newYear/rank/card_reward_bg.png")
-            no-repeat center center;
+          background: url("@/assets/activity/newYear/rank/card_reward_bg.png") no-repeat center center;
           background-size: 100% 100%;
           display: flex;
           justify-content: center;
@@ -517,8 +588,7 @@ onMounted(() => {
   .podium-wealth {
     width: 100%;
     height: 577px;
-    background: url("@/assets/activity/newYear/rank/bg_dragon.png") no-repeat
-      center center;
+    background: url("@/assets/activity/newYear/rank/bg_dragon.png") no-repeat center center;
     background-size: 100% 100%;
     margin-top: -117px;
     position: relative;
@@ -527,8 +597,7 @@ onMounted(() => {
       width: 348px;
       height: 487px;
       top: 95px;
-      left: 13px;
-      right: 13px;
+      left: 7px;
       .avatar {
         position: absolute;
         z-index: 1;
@@ -554,21 +623,19 @@ onMounted(() => {
           top: 0;
           left: 0;
           right: 0;
-          background: url("@/assets/activity/newYear/rank/deco_throne.png")
-            no-repeat center center;
+          background: url("@/assets/activity/newYear/rank/deco_throne.png") no-repeat center center;
           background-size: 100% 100%;
           z-index: 2;
         }
       }
       .nick {
         position: absolute;
-        z-index: 2;
+        z-index: 4;
         top: 207px;
         left: 110px;
         width: 144px;
         height: 46px;
-        background: url("@/assets/activity/newYear/rank/plate_name_rose.png")
-          no-repeat center center;
+        background: url("@/assets/activity/newYear/rank/plate_name_rose.png") no-repeat center center;
         background-size: 100% 100%;
         color: #250000;
         font-size: 18px;
@@ -576,28 +643,28 @@ onMounted(() => {
         display: block;
         text-align: center;
         box-sizing: border-box;
-        padding-inline-start: 35px;
+        padding: 0 25px;
         &::before {
           position: absolute;
+          z-index: 1;
           content: "";
-          left: 0;
+          // 名次徽标跟随文字方向：阿语（RTL）下自动贴到右侧，与 padding-inline-start 对称
+          inset-inline-start: 0;
           top: -4px;
           width: 38px;
           height: 48px;
-          background: url("@/assets/activity/newYear/rank/num_1.png") no-repeat
-            center center;
+          background: url("@/assets/activity/newYear/rank/num_1.png") no-repeat center center;
           background-size: 100% 100%;
         }
       }
       .value {
         position: absolute;
         z-index: 3;
-        top: 246px;
+        top: 248px;
         left: 112px;
         width: 140px;
         height: 30px;
-        background: url("@/assets/activity/newYear/rank/bg_value.png") no-repeat
-          center center;
+        background: url("@/assets/activity/newYear/rank/bg_value.png") no-repeat center center;
         background-size: 100% 100%;
         color: #250000;
         font-size: 18px;
@@ -646,21 +713,19 @@ onMounted(() => {
           top: 0;
           left: 0;
           right: 0;
-          background: url("@/assets/activity/newYear/rank/avatar_frame_wealth_23.png")
-            no-repeat center center;
+          background: url("@/assets/activity/newYear/rank/avatar_frame_wealth_23.png") no-repeat center center;
           background-size: 100% 100%;
           z-index: 2;
         }
       }
       .nick {
         position: absolute;
-        z-index: 2;
+        z-index: 4;
         top: 121px;
-        left: 110px;
+        left: 24px;
         width: 144px;
         height: 46px;
-        background: url("@/assets/activity/newYear/rank/plate_name_rose.png")
-          no-repeat center center;
+        background: url("@/assets/activity/newYear/rank/plate_name_rose.png") no-repeat center center;
         background-size: 100% 100%;
         color: #250000;
         font-size: 18px;
@@ -668,30 +733,27 @@ onMounted(() => {
         display: block;
         text-align: center;
         box-sizing: border-box;
-        padding-inline-start: 35px;
+        padding: 0 25px;
         &::before {
           position: absolute;
           content: "";
-          left: 0;
+          // 名次徽标跟随文字方向：阿语（RTL）下自动贴到右侧，与 padding-inline-start 对称
+          inset-inline-start: 0;
           top: -4px;
           width: 38px;
           height: 48px;
-          background: url("@/assets/activity/newYear/rank/num_1.png") no-repeat
-            center center;
+          background: url("@/assets/activity/newYear/rank/num_2.png") no-repeat center center;
           background-size: 100% 100%;
         }
       }
       .value {
         position: absolute;
         z-index: 3;
-        top: 246px;
-        left: 112px;
+        top: 166px;
+        left: 22px;
         width: 140px;
         height: 30px;
-        background: url("@/assets/activity/newYear/rank/bg_value.png") no-repeat
-          center center;
-        background-size: 100% 100%;
-        color: #250000;
+        color: #ffffff;
         font-size: 18px;
         gap: 5px;
         display: flex;
@@ -709,6 +771,12 @@ onMounted(() => {
       position: absolute;
       left: auto;
       right: 0;
+      .nick {
+        &::before {
+          background: url("@/assets/activity/newYear/rank/num_3.png") no-repeat center center;
+          background-size: 100% 100%;
+        }
+      }
     }
   }
 
@@ -720,53 +788,195 @@ onMounted(() => {
     background-size: 100% 100%;
     margin-top: -140px;
     position: relative;
-    .avatar-1 {
-      left: 70px;
-      top: 111px;
-      width: 234px;
-      height: 253px;
+    .top1 {
       position: absolute;
-      top: 95px;
-      left: 13px;
-      right: 13px;
-      .frame {
-        background-image: url("@/assets/activity/newYear/rank/avatar_frame_charm_1.png");
+      width: 234px;
+      height: 255px;
+      top: 119px;
+      left: 50%;
+      transform: translateX(-50%);
+      .avatar {
+        position: absolute;
+        z-index: 1;
+        width: 234px;
+        height: 255px;
+        .photo {
+          position: absolute;
+          z-index: 1;
+          top: 42px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 115px;
+          height: 115px;
+          border-radius: 50%;
+          overflow: hidden;
+          > img {
+            width: 100%;
+          }
+        }
+        .frame {
+          width: 234px;
+          height: 255px;
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          background: url("@/assets/activity/newYear/rank/avatar_frame_charm_1.png") no-repeat center center;
+          background-size: 100% 100%;
+          z-index: 2;
+        }
       }
-      .photo {
-        left: 62px;
-        top: 44px;
-        width: 109px;
-        height: 109px;
+      .nick {
+        position: absolute;
+        z-index: 4;
+        top: 170px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 144px;
+        height: 46px;
+        color: #250000;
+        font-size: 18px;
+        line-height: 46px;
+        display: block;
+        text-align: center;
+        box-sizing: border-box;
+        padding-inline-start: 35px;
+        padding-inline-end: 5px;
+        &::before {
+          position: absolute;
+          content: "";
+          // 名次徽标跟随文字方向：阿语（RTL）下自动贴到右侧，与 padding-inline-start 对称
+          inset-inline-start: 0;
+          top: -4px;
+          width: 38px;
+          height: 48px;
+          background: url("@/assets/activity/newYear/rank/num_1.png") no-repeat center center;
+          background-size: 100% 100%;
+        }
+      }
+      .value {
+        position: absolute;
+        z-index: 3;
+        top: 220px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 150px;
+        height: 30px;
+        color: #250000;
+        font-size: 18px;
+        gap: 5px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: normal;
+        > img {
+          width: 19px;
+          height: 17px;
+          margin-right: 0;
+        }
       }
     }
-    .avatar-2 {
+    .top2,
+    .top3 {
+      position: absolute;
+      top: 394px;
       left: 0;
-      top: 280px;
       width: 183px;
-      height: 212px;
-      .frame {
-        background-image: url("@/assets/activity/newYear/rank/avatar_frame_charm_2.png");
+      height: 215px;
+      .avatar {
+        position: absolute;
+        z-index: 1;
+        width: 183px;
+        height: 215px;
+        .photo {
+          position: absolute;
+          z-index: 1;
+          top: 34px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 92px;
+          height: 92px;
+          border-radius: 50%;
+          overflow: hidden;
+          > img {
+            width: 100%;
+          }
+        }
+        .frame {
+          width: 183px;
+          height: 215px;
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          background: url("@/assets/activity/newYear/rank/avatar_frame_charm_2.png") no-repeat center center;
+          background-size: 100% 100%;
+          z-index: 2;
+        }
       }
-      .photo {
-        left: 49px;
-        top: 49px;
-        width: 84px;
-        height: 84px;
+      .nick {
+        position: absolute;
+        z-index: 4;
+        top: 132px;
+        left: 15px;
+        width: 144px;
+        height: 40px;
+        color: #250000;
+        font-size: 18px;
+        line-height: 40px;
+        display: block;
+        text-align: center;
+        box-sizing: border-box;
+        padding-inline-start: 40px;
+        padding-inline-end: 8px;
+        &::before {
+          position: absolute;
+          content: "";
+          // 名次徽标跟随文字方向：阿语（RTL）下自动贴到右侧，与 padding-inline-start 对称
+          inset-inline-start: 0;
+          top: -4px;
+          width: 38px;
+          height: 48px;
+          background: url("@/assets/activity/newYear/rank/num_2.png") no-repeat center center;
+          background-size: 100% 100%;
+        }
+      }
+      .value {
+        position: absolute;
+        z-index: 3;
+        top: 182px;
+        left: 15px;
+        width: 144px;
+        height: 30px;
+        color: #ffffff;
+        font-size: 18px;
+        gap: 5px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: normal;
+        > img {
+          width: 19px;
+          height: 17px;
+          margin-right: 0;
+        }
       }
     }
-    .avatar-3 {
-      left: 191px;
-      top: 280px;
-      width: 183px;
-      height: 214px;
-      .frame {
-        background-image: url("@/assets/activity/newYear/rank/avatar_frame_charm_3.png");
+    .top3 {
+      position: absolute;
+      left: auto;
+      right: 0;
+      .avatar {
+        .frame {
+          background: url("@/assets/activity/newYear/rank/avatar_frame_charm_3.png") no-repeat center center;
+          background-size: 100% 100%;
+        }
       }
-      .photo {
-        left: 48px;
-        top: 49px;
-        width: 86px;
-        height: 86px;
+      .nick {
+        &::before {
+          background: url("@/assets/activity/newYear/rank/num_3.png") no-repeat center center;
+          background-size: 100% 100%;
+        }
       }
     }
   }
@@ -776,18 +986,22 @@ onMounted(() => {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    // 文字压在名次徽标（::before）之上，避免被 num_x 图遮挡
+    > .nick-text {
+      position: relative;
+      z-index: 2;
+    }
   }
 
   // 第 4 名及以后
   .rank-list-wrap {
-    margin-top: -46px;
+    margin-top: 0px;
   }
   .rank-item,
   .rank-my {
-    width: 374px;
-    height: 102px;
+    width: 100%;
+    height: 115px;
     margin: 0 auto;
-    padding: 0 6px;
     box-sizing: border-box;
     display: flex;
     justify-content: flex-start;
@@ -795,64 +1009,72 @@ onMounted(() => {
     background-repeat: no-repeat;
     background-position: center center;
     background-size: 100% 100%;
+    padding-inline-start: 12px;
+    padding-inline-end: 17px;
     .sort {
       width: 32px;
       flex-shrink: 0;
       font-weight: bold;
-      font-size: 26px;
-      line-height: 1;
-      color: #4a0f8a;
+      font-size: 28px;
+      line-height: 34px;
       text-align: center;
+      background: linear-gradient(180deg, #37006c 0%, #420072 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      direction: ltr;
     }
     .row-avatar {
       position: relative;
-      width: 93px;
-      height: 90px;
+      width: 92px;
+      height: 92px;
       flex-shrink: 0;
-      margin-left: 4px;
-      background: url("@/assets/activity/newYear/rank/avatar_ring.png")
-        no-repeat center center;
-      background-size: 100% 100%;
+      margin-inline-start: 6px;
       > img {
         position: absolute;
         left: 50%;
         top: 50%;
         transform: translate(-50%, -50%);
-        width: 74px;
-        height: 74px;
+        width: 68px;
+        height: 68px;
         border-radius: 50%;
         object-fit: cover;
+      }
+      // 头像框放在伪元素上并压到头像之上，避免被头像盖住
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background: url("@/assets/activity/newYear/rank/avatar_ring.png") no-repeat center center;
+        background-size: 100% 100%;
+        pointer-events: none;
       }
     }
     .name {
       flex: 1;
       min-width: 0;
-      margin-left: 8px;
-      font-weight: bold;
-      font-size: 19px;
-      color: #33074f;
+      margin-inline-start: 4px;
+      font-size: 18px;
+      color: #250000;
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
-      text-align: left;
-    }
-    .name-ar {
-      direction: rtl;
-      text-align: right;
+      text-align: start;
     }
     .value {
-      width: 100px;
+      width: 85px;
       flex-shrink: 0;
       display: flex;
       justify-content: flex-start;
       align-items: center;
       font-weight: bold;
-      font-size: 19px;
-      color: #33074f;
+      font-size: 18px;
+      color: #250000;
       > img {
-        width: 28px;
-        height: 27px;
-        margin-right: 4px;
+        width: 26px;
+        height: 25px;
+        margin-inline-end: 4px;
       }
     }
   }
@@ -861,12 +1083,30 @@ onMounted(() => {
   }
   .row-gold {
     background-image: url("@/assets/activity/newYear/rank/row_gold.png");
+    .sort {
+      background: linear-gradient(180deg, #5c3a00 0%, #c27b00 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
   }
   .row-purple {
     background-image: url("@/assets/activity/newYear/rank/row_purple.png");
+    .sort {
+      background: linear-gradient(180deg, #37006c 0%, #420072 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
   }
   .row-blue {
     background-image: url("@/assets/activity/newYear/rank/row_blue.png");
+    .sort {
+      background: linear-gradient(180deg, #37006c 0%, #420072 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
   }
   .row-bluepurple {
     background-image: url("@/assets/activity/newYear/rank/row_bluepurple.png");
@@ -879,6 +1119,101 @@ onMounted(() => {
     margin: 0 auto;
     z-index: 10;
     background-image: url("@/assets/activity/newYear/rank/row_wide_purple.png");
+    background-size: 425px 115px;
+    .sort {
+      width: 56px;
+    }
+  }
+
+  // 阿语（RTL）下财富榜 / 魅力榜的第二、第三名左右位置互换
+  html[dir="rtl"] & {
+    .podium-wealth,
+    .podium-charm {
+      .top2 {
+        left: auto;
+        right: 0;
+      }
+      .top3 {
+        right: auto;
+        left: 0;
+      }
+    }
+  }
+
+  // 骨架屏
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.1) 25%,
+      rgba(255, 255, 255, 0.28) 37%,
+      rgba(255, 255, 255, 0.1) 63%
+    );
+    background-size: 400% 100%;
+    animation: skeleton-shimmer 1.4s ease infinite;
+    border-radius: 6px;
+  }
+  // 前三名头像占位
+  .photo > .sk-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+  }
+  // 前三名昵称 / 星光值占位
+  .nick > .sk-bar {
+    display: block;
+    width: 72%;
+    height: 12px;
+    margin: 0 auto;
+    position: relative;
+    top: calc(50% - 6px);
+  }
+  .value > .sk-bar,
+  .value > .sk-value {
+    width: 72%;
+    height: 12px;
+  }
+  // 奖励卡片占位
+  .sk-reward-img {
+    width: 100px;
+    height: 100px;
+    border-radius: 12px;
+  }
+  .sk-reward-name {
+    width: 70px;
+    height: 14px;
+    margin-top: 9px;
+    border-radius: 7px;
+  }
+  // 列表 / 我的排名占位
+  .sort > .sk-sort {
+    display: block;
+    width: 24px;
+    height: 22px;
+    margin: 0 auto;
+  }
+  .row-avatar > .sk-avatar {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+  }
+  .name > .sk-name {
+    display: block;
+    width: 60%;
+    height: 14px;
+    border-radius: 7px;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
   }
 }
 </style>

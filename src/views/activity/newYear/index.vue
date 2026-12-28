@@ -3,14 +3,23 @@
   <div class="page">
     <div
       class="nav-container"
-      :class="store.language != 'ar' ? 'nav-container-left' : 'nav-container-right'"
-      @click="back"
+      :class="[
+        store.language != 'ar' ? 'nav-container-left' : 'nav-container-right',
+        { 'press-active': activePress === 'back' },
+      ]"
+      @click="pressClick('back', () => back())"
+      @animationend="onPressEnd"
     >
       <img v-if="store.language != 'ar'" src="@/assets/common/left-icon@2x.png" alt="" />
       <img v-else src="@/assets/common/right-icon@2x.png" alt="" />
     </div>
     <div class="bg-top" :style="bgTopStyle">
-      <div class="rules" :class="{ 'rules-ar': store.language === 'ar' }" @click="rulesShow = true">
+      <div
+        class="rules"
+        :class="{ 'rules-ar': store.language === 'ar', 'press-active': activePress === 'rules' }"
+        @click="pressClick('rules', () => (rulesShow = true))"
+        @animationend="onPressEnd"
+      >
         <span>{{ $t("newYear.rule") }}</span>
       </div>
       <div class="time">
@@ -18,8 +27,12 @@
       </div>
       <div class="tab-list">
         <div
-          :class="['tab-item', { 'tab-item-show': curTab === item.value }]"
-          @click="tabChange(item)"
+          :class="[
+            'tab-item',
+            { 'tab-item-show': curTab === item.value, 'press-active': activePress === 'tab-' + item.value },
+          ]"
+          @click="pressClick('tab-' + item.value, () => tabChange(item))"
+          @animationend="onPressEnd"
           v-for="(item, index) in tabList"
           :key="index"
         >
@@ -125,6 +138,23 @@ const back = () => {
   } else {
     console.error("未知平台，无法返回");
   }
+};
+
+// 点击态：按下动画播放完再执行原点击逻辑
+const activePress = ref("");
+let pendingPressAction = null;
+const pressClick = (key, action) => {
+  if (activePress.value) return;
+  activePress.value = key;
+  pendingPressAction = action;
+};
+const onPressEnd = (e) => {
+  // 只响应自身动画，忽略子元素动画冒泡
+  if (e.target !== e.currentTarget) return;
+  activePress.value = "";
+  const action = pendingPressAction;
+  pendingPressAction = null;
+  if (action) action();
 };
 
 // 获取排行榜
@@ -318,6 +348,23 @@ onMounted(() => {
   .content {
     width: 100%;
     height: auto;
+  }
+}
+
+// 点击态：按下缩小提亮再回弹（用独立 scale 属性，避免覆盖已有的 transform 定位）
+.press-active {
+  animation: press-scale 0.3s ease;
+}
+
+@keyframes press-scale {
+  0%,
+  100% {
+    scale: 1;
+    filter: brightness(1);
+  }
+  50% {
+    scale: 0.92;
+    filter: brightness(1.15);
   }
 }
 </style>

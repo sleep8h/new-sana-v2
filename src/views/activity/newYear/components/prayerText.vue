@@ -6,8 +6,9 @@
       <div class="title" :class="{ 'breathing-button': breathingShow }">{{ $t("newYear.blessingSendTitle") }}</div>
       <div class="list">
         <div
-          :class="[{ 'item-show': cur === item.value }, 'item']"
-          @click="changeText(item)"
+          :class="[{ 'item-show': cur === item.value }, 'item', { 'press-active': activePress === 'item-' + index }]"
+          @click="pressClick('item-' + index, () => changeText(item))"
+          @animationend="onPressEnd"
           v-for="(item, index) in textList"
           :key="index"
         >
@@ -16,10 +17,29 @@
         </div>
       </div>
       <div class="btn">
-        <div class="confirm" @click="confirm">{{ $t("newYear.confirm") }}</div>
-        <div class="cancel" @click="remember">{{ $t("newYear.blessingSendLater") }}</div>
+        <div
+          class="confirm"
+          :class="{ 'press-active': activePress === 'confirm' }"
+          @click="pressClick('confirm', () => confirm())"
+          @animationend="onPressEnd"
+        >
+          {{ $t("newYear.confirm") }}
+        </div>
+        <div
+          class="cancel"
+          :class="{ 'press-active': activePress === 'cancel' }"
+          @click="pressClick('cancel', () => remember())"
+          @animationend="onPressEnd"
+        >
+          {{ $t("newYear.blessingSendLater") }}
+        </div>
       </div>
-      <div class="toast-close" @click="closeModal"></div>
+      <div
+        class="toast-close"
+        :class="{ 'press-active': activePress === 'close' }"
+        @click="pressClick('close', () => closeModal())"
+        @animationend="onPressEnd"
+      ></div>
     </div>
   </div>
 </template>
@@ -27,7 +47,7 @@
 <script setup>
 import { useI18n } from "vue-i18n";
 import blessing10 from "@/assets/activity/newYear/components/blessing10.png";
-import { onMounted } from "vue";
+import { onMounted, ref } from "vue";
 
 const { t } = useI18n();
 
@@ -94,6 +114,23 @@ const remember = () => {
   emit("confirm", cur.value);
 };
 
+// 点击态：按下动画播放完再执行原点击逻辑
+const activePress = ref("");
+let pendingPressAction = null;
+const pressClick = (key, action) => {
+  if (activePress.value) return;
+  activePress.value = key;
+  pendingPressAction = action;
+};
+const onPressEnd = (e) => {
+  // 只响应自身动画，忽略子元素动画冒泡
+  if (e.target !== e.currentTarget) return;
+  activePress.value = "";
+  const action = pendingPressAction;
+  pendingPressAction = null;
+  if (action) action();
+};
+
 onMounted(() => {
   cur.value = Number(localStorage.getItem("prayerText-" + props.type)) || null;
 });
@@ -114,7 +151,7 @@ onMounted(() => {
   .toast-mask {
     width: 100vw;
     height: 100vh;
-    background: rgba(0, 0, 0, 0.75);
+    background: rgba(0, 0, 0, 0.55);
     position: fixed;
     top: 0;
     left: 0;
@@ -230,6 +267,23 @@ onMounted(() => {
         left: 15px;
       }
     }
+  }
+}
+
+// 点击态：按下缩小提亮再回弹（用独立 scale 属性，避免覆盖已有的 transform 定位）
+.press-active {
+  animation: press-scale 0.3s ease;
+}
+
+@keyframes press-scale {
+  0%,
+  100% {
+    scale: 1;
+    filter: brightness(1);
+  }
+  50% {
+    scale: 0.92;
+    filter: brightness(1.15);
   }
 }
 </style>

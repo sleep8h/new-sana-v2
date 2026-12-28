@@ -15,14 +15,30 @@
         </div>
       </div>
       <div class="btn">
-        <div class="confirm" @click="confirm">{{ $t("newYear.confirm") }}</div>
-        <div class="cancel" @click="closeModal">{{ $t("newYear.cancel") }}</div>
+        <div
+          class="confirm"
+          :class="{ 'press-active': activePress === 'confirm' }"
+          @click="pressClick('confirm', () => confirm())"
+          @animationend="onPressEnd"
+        >
+          {{ $t("newYear.confirm") }}
+        </div>
+        <div
+          class="cancel"
+          :class="{ 'press-active': activePress === 'cancel' }"
+          @click="pressClick('cancel', () => closeModal())"
+          @animationend="onPressEnd"
+        >
+          {{ $t("newYear.cancel") }}
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { ref } from "vue";
+
 const props = defineProps({
   isShow: {
     //是否显示
@@ -60,6 +76,23 @@ const closeModal = () => {
 const confirm = () => {
   emit("confirm");
 };
+
+// 点击态：按下动画播放完再执行原点击逻辑
+const activePress = ref("");
+let pendingPressAction = null;
+const pressClick = (key, action) => {
+  if (activePress.value) return;
+  activePress.value = key;
+  pendingPressAction = action;
+};
+const onPressEnd = (e) => {
+  // 只响应自身动画，忽略子元素动画冒泡
+  if (e.target !== e.currentTarget) return;
+  activePress.value = "";
+  const action = pendingPressAction;
+  pendingPressAction = null;
+  if (action) action();
+};
 </script>
 
 <style scoped lang="scss">
@@ -77,7 +110,7 @@ const confirm = () => {
   .toast-mask {
     width: 100vw;
     height: 100vh;
-    background: rgba(0, 0, 0, 0.75);
+    background: rgba(0, 0, 0, 0.55);
     position: fixed;
     top: 0;
     left: 0;
@@ -233,6 +266,23 @@ const confirm = () => {
         color: #fff0c2;
       }
     }
+  }
+}
+
+// 点击态：按下缩小提亮再回弹（用独立 scale 属性，避免覆盖已有的 transform 定位）
+.press-active {
+  animation: press-scale 0.3s ease;
+}
+
+@keyframes press-scale {
+  0%,
+  100% {
+    scale: 1;
+    filter: brightness(1);
+  }
+  50% {
+    scale: 0.92;
+    filter: brightness(1.15);
   }
 }
 </style>

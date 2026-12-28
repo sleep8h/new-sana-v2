@@ -522,6 +522,7 @@
     "prayerDayRanking": "祈福日榜",
     "reward": "奖励",
     "lightUpGiftBox": "点亮新年礼盒",
+    "giftBoxTitle": "LV{number} 新年礼盒",
     "task": "每日任务",
     "giftBoxText": "完成每日任务可以获得星光，累计星光自动点亮新年礼盒，可以获奖。点击礼盒可查看奖励。",
     "myStarlight": "我的星光：{number}",

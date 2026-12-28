@@ -8,12 +8,22 @@
       </div>
       <div class="text">{{ $t("newYear.pointConversionRate") }}</div>
       <div class="event-gift-list">
-        <div class="item" v-for="(item, index) in eventGiftList">
-          <div class="lucky" v-if="item.luckyGift"></div>
-          <div class="gift-img">
-            <img :src="item.rewardUrl" alt="" />
+        <!-- 骨架屏 -->
+        <template v-if="eventGiftLoading">
+          <div class="item" v-for="n in 3" :key="n">
+            <div class="gift-img">
+              <div class="skeleton skeleton-gift"></div>
+            </div>
           </div>
-        </div>
+        </template>
+        <template v-else>
+          <div class="item" v-for="item in eventGiftList" :key="item.rewardUrl">
+            <div class="lucky" v-if="item.luckyGift"></div>
+            <div class="gift-img">
+              <img :src="item.rewardUrl" alt="" />
+            </div>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -27,18 +37,29 @@
           <span>{{ $t("newYear.prayerReward") }}</span>
         </div>
         <div class="list">
-          <div class="item" v-for="(item, index) in prayerRewardList" :key="index">
-            <div class="prayers-img">
-              <img :src="item.rewardUrl" alt="" />
+          <!-- 骨架屏 -->
+          <template v-if="prayerLoading">
+            <div class="item" v-for="n in 4" :key="n">
+              <div class="prayers-img">
+                <div class="skeleton skeleton-reward"></div>
+              </div>
             </div>
-          </div>
+          </template>
+          <template v-else>
+            <div class="item" v-for="item in prayerRewardList" :key="item.rewardUrl">
+              <div class="prayers-img">
+                <img :src="item.rewardUrl" alt="" />
+              </div>
+            </div>
+          </template>
         </div>
         <img
           class="right-icon"
-          :class="{ 'left-icon': store.language === 'ar' }"
+          :class="{ 'left-icon': store.language === 'ar', 'right-icon-active': arrowPressed }"
           src="@/assets/activity/newYear/blessing/right.png"
           alt=""
-          @click="prayerRewardShow = true"
+          @click="onArrowClick"
+          @animationend="onArrowAnimEnd"
         />
       </div>
       <!-- 弹幕 -->
@@ -67,13 +88,28 @@
           </template>
         </vue-danmaku>
       </div>
-      <div class="btn-record" @click="openRecord">{{ $t("newYear.record") }}</div>
+      <div
+        class="btn-record"
+        :class="{ 'btn-press': activeBtn === 'record' }"
+        @click="btnPress('record', openRecord)"
+        @animationend="onBtnAnimEnd"
+      >
+        {{ $t("newYear.record") }}
+      </div>
       <div class="btn">
-        <div :class="[{ 'button-disabled': barrageInfo.pointBalance < 40000 }, 'time1']" @click="draw(1)">
+        <div
+          :class="[{ 'button-disabled': barrageInfo.pointBalance < 40000 }, 'time1', { 'btn-press': activeBtn === 'one' }]"
+          @click="btnPress('one', () => draw(1))"
+          @animationend="onBtnAnimEnd"
+        >
           <span class="times">{{ $t("newYear.time1") }}</span>
           <span class="number">{{ $t("newYear.points", { number: 40000 }) }}</span>
         </div>
-        <div :class="[{ 'button-disabled': barrageInfo.pointBalance < 400000 }, 'time10']" @click="draw(10)">
+        <div
+          :class="[{ 'button-disabled': barrageInfo.pointBalance < 400000 }, 'time10', { 'btn-press': activeBtn === 'ten' }]"
+          @click="btnPress('ten', () => draw(10))"
+          @animationend="onBtnAnimEnd"
+        >
           <span class="times">{{ $t("newYear.time10") }}</span>
           <span class="number">{{ $t("newYear.points", { number: 400000 }) }}</span>
         </div>
@@ -86,33 +122,58 @@
       <div class="title">
         <span>{{ $t("newYear.prayerDayRanking") }}</span>
       </div>
-      <div class="btn-reward" @click="rankRewardShow = true">{{ $t("newYear.reward") }}</div>
-      <div class="rank-list" v-if="rankList.length > 3">
+      <div
+        class="btn-reward"
+        :class="{ 'btn-press': activeBtn === 'reward' }"
+        @click="btnPress('reward', () => (rankRewardShow = true))"
+        @animationend="onBtnAnimEnd"
+      >
+        {{ $t("newYear.reward") }}
+      </div>
+      <!-- 日榜骨架屏 -->
+      <div class="rank-list" v-if="rankLoading">
+        <div class="rank-skeleton">
+          <div class="sk-top">
+            <div class="sk-top-item" v-for="n in 3" :key="n">
+              <div class="skeleton sk-top-avatar"></div>
+              <div class="skeleton sk-top-name"></div>
+              <div class="skeleton sk-top-points"></div>
+            </div>
+          </div>
+          <div class="sk-row" v-for="n in 5" :key="n">
+            <div class="skeleton sk-sort"></div>
+            <div class="skeleton sk-avatar"></div>
+            <div class="skeleton sk-name"></div>
+            <div class="skeleton sk-points"></div>
+          </div>
+        </div>
+      </div>
+      <div class="rank-list" v-else>
         <div class="top">
-          <div class="top1" v-if="rankList.length > 0">
-            <img class="avatar-img" :src="rankList.slice(0, 1)[0].avatar" alt="" />
+          <div class="top1">
+            <img class="avatar-img" :src="podiumList[0].avatar" alt="" />
             <div class="avatar"></div>
-            <div class="name text-line-hide">{{ rankList.slice(0, 1)[0].nick }}</div>
+            <div class="name text-line-hide">{{ podiumList[0].nick }}</div>
             <div class="points">
-              <span class="points-num">{{ formatPoints(rankList.slice(0, 1)[0].integral) }}</span>
+              <span class="points-num">{{ formatPoints(podiumList[0].integral) }}</span>
               <span class="points-label">{{ $t("newYear.pointsLabel") }}</span>
             </div>
           </div>
-          <div class="top2" v-if="rankList.length > 1">
-            <img class="avatar-img" :src="rankList.slice(1, 2)[0].avatar" alt="" />
+          <div class="top2">
+            <img class="avatar-img" :src="podiumList[1].avatar" alt="" />
             <div class="avatar"></div>
-            <div class="name text-line-hide">{{ rankList.slice(1, 2)[0].nick }}</div>
+            <div class="name text-line-hide">{{ podiumList[1].nick }}</div>
             <div class="points">
-              <span class="points-num">{{ formatPoints(rankList.slice(1, 2)[0].integral) }}</span>
+              <span class="points-num">{{ formatPoints(podiumList[1].integral) }}</span>
               <span class="points-label">{{ $t("newYear.pointsLabel") }}</span>
             </div>
           </div>
-          <div class="top3" v-if="rankList.length > 2">
-            <img class="avatar-img" :src="rankList.slice(2, 3)[0].avatar" alt="" />
+          <div class="top3">
+            <img class="avatar-img" :src="podiumList[2].avatar" alt="" />
             <div class="avatar"></div>
-            <div class="name text-line-hide">{{ rankList.slice(2, 3)[0].nick }}</div>
+            <div class="name text-line-hide">{{ podiumList[2].nick }}</div>
             <div class="points">
-              <span class="points-num">{{ formatPoints(rankList.slice(2, 3)[0].integral) }}</span>
+              <span class="points-num">{{ formatPoints(podiumList[2].integral) }}</span>
               <span class="points-label">{{ $t("newYear.pointsLabel") }}</span>
             </div>
           </div>
@@ -132,8 +193,8 @@
         </div>
       </div>
     </div>
-    <!-- 我的排名（与日榜同级） -->
-    <div class="my-rank">
+    <!-- 我的排名（与日榜同级）：没有自己的排名数据就不展示 -->
+    <div class="my-rank" v-if="myInfo && myInfo.nick">
       <div class="sort">{{ myInfo.index === 0 ? "99+" : myInfo.index }}</div>
       <div class="avatar">
         <img class="avatar-img" :src="myInfo.avatar" alt="" />
@@ -147,7 +208,12 @@
     <!-- 全部祈福奖励弹窗 -->
     <prayerReward v-model:isShow="prayerRewardShow" @close="prayerRewardShow = false" :list="prayerRewardList" />
     <!-- 祈福榜单奖励 -->
-    <rankReward v-model:isShow="rankRewardShow" @close="rankRewardShow = false" :list="dayRankRewardList" />
+    <rankReward
+      v-model:isShow="rankRewardShow"
+      @close="rankRewardShow = false"
+      :list="dayRankRewardList"
+      :loading="rankRewardLoading"
+    />
     <!-- 积分不足提示弹窗 -->
     <tipToast v-model:isShow="tipShow" :content="$t('newYear.tip')" @close="tipShow = false" />
     <!-- 抽奖记录暂无记录弹窗 -->
@@ -174,7 +240,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { showToast } from "vant";
 import vueDanmaku from "vue-danmaku";
@@ -182,6 +248,7 @@ import { Swiper, SwiperSlide } from "swiper/vue";
 import "swiper/swiper-bundle.css";
 import { get, postFormData } from "@/utils/http.js";
 import { useMainStore } from "@/pinia/index.js";
+import defaultAvatar from "@/assets/common/user-avatar-default.png";
 // 积分不足提示弹窗
 import tipToast from "@/views/activity/newYear/components/tipToast.vue";
 // 全部祈福奖励弹窗
@@ -204,6 +271,11 @@ const { t } = useI18n();
 const store = useMainStore();
 const rankList = ref([]);
 const myInfo = ref({});
+// 日榜加载中展示骨架屏
+const rankLoading = ref(true);
+// 前三名占位：没有数据时也展示位置，默认头像 + 昵称占位文案 name + 数值 0
+const emptyTop = { avatar: defaultAvatar, nick: "name", integral: 0 };
+const podiumList = computed(() => [0, 1, 2].map((i) => rankList.value[i] || emptyTop));
 
 // 积分数值格式化：1000 → 1K、1000000 → 1M、1000000000 → 1B
 // 保留两位小数，直接截断不四舍五入，末尾多余的 0 去掉（1.20 → 1.2）
@@ -236,7 +308,12 @@ let barrageSpeedsTimer = null;
 const prayerType = ref(1);
 const eventGiftList = ref([]);
 const prayerRewardList = ref([]);
+// 活动礼物 / 祈福奖励加载中展示骨架屏
+const eventGiftLoading = ref(true);
+const prayerLoading = ref(true);
 const dayRankRewardList = ref([]);
+// 日榜奖励（Ranking Reward 弹窗）加载中展示骨架屏
+const rankRewardLoading = ref(true);
 const prayerRewardList1 = ref([]);
 const prayerRewardList10 = ref([]);
 const tipShow = ref(false);
@@ -248,6 +325,32 @@ const prayerTextShow = ref(false);
 const recordShow = ref(false);
 const rankRewardShow = ref(false);
 const toDayString = ref("");
+
+// 箭头点击态：按下回弹动画播完后（animationend）再打开全部奖励弹窗
+const arrowPressed = ref(false);
+const onArrowClick = () => {
+  if (arrowPressed.value) return;
+  arrowPressed.value = true;
+};
+const onArrowAnimEnd = () => {
+  arrowPressed.value = false;
+  prayerRewardShow.value = true;
+};
+
+// 1次 / 10次 / 记录 / 奖励按钮点击态：动画播完后执行各自动作
+const activeBtn = ref("");
+let pendingBtnAction = null;
+const btnPress = (key, action) => {
+  if (activeBtn.value) return;
+  activeBtn.value = key;
+  pendingBtnAction = action;
+};
+const onBtnAnimEnd = () => {
+  activeBtn.value = "";
+  const action = pendingBtnAction;
+  pendingBtnAction = null;
+  if (action) action();
+};
 
 // 祈福1/10次
 const draw = (num) => {
@@ -343,6 +446,8 @@ const getActivityRechargeRank = async () => {
     }
   } catch (error) {
     console.error("Error fetching anchor info:", error);
+  } finally {
+    rankLoading.value = false;
   }
 };
 
@@ -381,6 +486,11 @@ const getNewYear2026rankRewards = async (groupType) => {
     }
   } catch (error) {
     console.error("Error fetching anchor info:", error);
+  } finally {
+    // 请求结束（成功或失败）都关闭对应骨架屏
+    if (groupType === 0) eventGiftLoading.value = false;
+    if (groupType === 3) rankRewardLoading.value = false;
+    if (groupType === 10) prayerLoading.value = false;
   }
 };
 
@@ -634,11 +744,18 @@ onUnmounted(() => {
       .right-icon {
         width: 16px;
         height: 24px;
+        // 点击态：按下回弹，动画结束由 JS 打开全部奖励弹窗
+        &.right-icon-active {
+          animation: arrow-press 0.32s ease;
+        }
       }
       .left-icon {
         width: 16px;
         height: 24px;
         transform: rotate(180deg);
+        &.right-icon-active {
+          animation-name: arrow-press-ar;
+        }
       }
     }
     .barrage {
@@ -1285,11 +1402,168 @@ onUnmounted(() => {
     .btn-reward::after {
       transform: scaleX(-1);
     }
+    // 日榜第二、第三名左右位置互换
+    .ranking .rank-list .top {
+      .top2 {
+        left: auto;
+        right: 25px;
+      }
+      .top3 {
+        right: auto;
+        left: 25px;
+      }
+    }
   }
   .text-line-hide {
     white-space: nowrap; /* 强制文本不换行 */
     overflow: hidden; /* 隐藏溢出内容 */
     text-overflow: ellipsis; /* 显示省略号 */
+  }
+
+  // 骨架屏
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.12) 25%,
+      rgba(255, 255, 255, 0.3) 37%,
+      rgba(255, 255, 255, 0.12) 63%
+    );
+    background-size: 400% 100%;
+    animation: skeleton-shimmer 1.4s ease infinite;
+    border-radius: 6px;
+  }
+  // 活动礼物占位
+  .skeleton-gift {
+    width: 60px;
+    height: 60px;
+    border-radius: 10px;
+  }
+  // 祈福奖励占位
+  .skeleton-reward {
+    width: 40px;
+    height: 32px;
+  }
+  // 按钮点击态：按下缩放提亮，动画结束由 JS 执行动作
+  .btn-press {
+    animation: btn-press 0.3s ease;
+  }
+  // 日榜骨架屏
+  .rank-skeleton {
+    width: 100%;
+    box-sizing: border-box;
+    padding-top: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    .sk-top {
+      width: 100%;
+      height: 420px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 16px;
+      .sk-top-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      .sk-top-avatar {
+        width: 92px;
+        height: 92px;
+        border-radius: 50%;
+      }
+      .sk-top-name {
+        width: 100px;
+        height: 16px;
+        border-radius: 8px;
+      }
+      .sk-top-points {
+        width: 70px;
+        height: 14px;
+        border-radius: 7px;
+      }
+    }
+    .sk-row {
+      width: 347px;
+      height: 95px;
+      margin-bottom: 10px;
+      box-sizing: border-box;
+      padding-inline-start: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      .sk-sort {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+      }
+      .sk-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+      }
+      .sk-name {
+        width: 110px;
+        height: 14px;
+        border-radius: 7px;
+      }
+      .sk-points {
+        width: 56px;
+        height: 16px;
+        border-radius: 8px;
+        margin-inline-start: auto;
+        margin-inline-end: 18px;
+      }
+    }
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+// 箭头点击态：按下缩小提亮再回弹（LTR）
+@keyframes arrow-press {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(0.82);
+    filter: brightness(1.35);
+  }
+}
+
+// 阿语下箭头水平翻转，动画里一并带上 rotate
+@keyframes arrow-press-ar {
+  0%,
+  100% {
+    transform: rotate(180deg) scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(0.82);
+    filter: brightness(1.35);
+  }
+}
+
+// 按钮点击态：按下缩小提亮再回弹
+@keyframes btn-press {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(0.94);
+    filter: brightness(1.15);
   }
 }
 </style>

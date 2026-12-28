@@ -6,14 +6,12 @@
         <span>{{ $t("newYear.lightUpGiftBox") }}</span>
       </div>
       <div class="text">{{ $t("newYear.giftBoxText") }}</div>
-      <div class="hall-of-fame" @click="hallOfFameFn">
+      <div class="hall-of-fame" :class="{ 'hall-of-fame-active': hallPressed }" @click="onHallOfFameClick">
         <div class="left">
           <div class="avatar-list">
             <div
               class="avatar"
-              v-for="(item, index) in lampFullUsers.length === 0
-                ? 3
-                : lampFullUsers.slice(0, 3)"
+              v-for="(item, index) in lampFullUsers.length === 0 ? 3 : lampFullUsers.slice(0, 3)"
               :key="index"
             >
               <img v-if="item.avatar" :src="item.avatar" alt="" />
@@ -35,16 +33,15 @@
         <span class="value">{{ signModule.moonBalance }}</span>
       </div>
       <div class="level-list">
-        <div
-          class="level-item"
-          :class="`level-item-${index + 1}`"
-          v-for="(item, index) in levelList"
-          :key="index"
-        >
+        <div class="level-item" :class="`level-item-${index + 1}`" v-for="(item, index) in levelList" :key="index">
           <div class="lv-label">
             <span>{{ `LV${item.lampLevel}` }}</span>
           </div>
-          <div class="gift-img">
+          <div
+            class="gift-img"
+            :class="{ 'gift-img-active': activeGift === index, 'gift-img-wiggle': wiggleIndex === index }"
+            @click="onGiftClick(index, item)"
+          >
             <img :src="item.giftImg" alt="" v-if="item.giftImg" />
           </div>
           <div class="lv-number">
@@ -75,21 +72,19 @@
         </div>
       </div>
     </div>
-    <tipToast
-      v-model:isShow="tipShow"
-      :content="$t('newYear.hallOfFameTip')"
-      @close="tipShow = false"
-    />
-    <hallOfFame
-      v-model:isShow="hallOfFameShow"
-      @close="hallOfFameShow = false"
-      :list="lampFullUsers"
+    <tipToast v-model:isShow="tipShow" :content="$t('newYear.hallOfFameTip')" @close="tipShow = false" />
+    <hallOfFame v-model:isShow="hallOfFameShow" @close="hallOfFameShow = false" :list="lampFullUsers" />
+    <giftReward
+      v-model:isShow="giftRewardShow"
+      @close="giftRewardShow = false"
+      :level="giftRewardLevel"
+      :list="giftRewardList"
     />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { showToast } from "vant";
 import "swiper/swiper-bundle.css";
@@ -97,6 +92,7 @@ import { get, postFormData } from "@/utils/http.js";
 import { useMainStore } from "@/pinia/index.js";
 import tipToast from "@/views/activity/newYear/components/tipToast.vue";
 import hallOfFame from "@/views/activity/newYear/components/hallOfFame.vue";
+import giftReward from "@/views/activity/newYear/components/giftReward.vue";
 import box1 from "@/assets/activity/newYear/light/box1.png";
 import box2 from "@/assets/activity/newYear/light/box2.png";
 import box3 from "@/assets/activity/newYear/light/box3.png";
@@ -130,6 +126,10 @@ const curTab = ref(1);
 const tipShow = ref(false);
 const hallOfFameShow = ref(false);
 const lampFullUsers = ref([]);
+// 礼盒等级奖励弹窗
+const giftRewardShow = ref(false);
+const giftRewardLevel = ref(1);
+const giftRewardList = ref([]);
 
 // 档位卡片位置改由样式类 .level-item-1 ~ .level-item-8 控制（见 style）
 // 卡片宽 137，居中 start = (368 - 137) / 2 = 115.5
@@ -163,6 +163,60 @@ const hallOfFameFn = () => {
   } else {
     hallOfFameShow.value = true;
   }
+};
+
+// 点击态动效时长，与样式里的 transition 保持一致：动效播完再打开弹窗
+const PRESS_MS = 140;
+const hallPressed = ref(false);
+let hallTimer = null;
+
+// 点名人堂入口：先播点击态 + 箭头引导位移，结束后再打开弹窗 / 提示
+const onHallOfFameClick = () => {
+  if (hallPressed.value) return;
+  hallPressed.value = true;
+  clearTimeout(hallTimer);
+  hallTimer = setTimeout(() => {
+    hallPressed.value = false;
+    hallOfFameFn();
+  }, PRESS_MS);
+};
+
+// 礼盒图点击：按下缩放提亮 + 晃一下
+const GIFT_WIGGLE_MS = 900; // 与样式里 gift-wiggle 的动画时长一致
+const activeGift = ref(null);
+const wiggleIndex = ref(null);
+let giftTimer = null;
+let wiggleTimer = null;
+const onGiftClick = (index, item) => {
+  activeGift.value = index;
+  clearTimeout(giftTimer);
+  giftTimer = setTimeout(() => {
+    activeGift.value = null;
+    // 点击态播完再打开该等级的奖励弹窗
+    giftRewardLevel.value = item.lampLevel;
+    giftRewardList.value = getLevelRewards(item);
+    giftRewardShow.value = true;
+  }, PRESS_MS);
+
+  // 先清空再在下一帧重新赋值，保证连续点同一个礼盒也能重播晃动
+  clearTimeout(wiggleTimer);
+  wiggleIndex.value = null;
+  requestAnimationFrame(() => {
+    wiggleIndex.value = index;
+  });
+  wiggleTimer = setTimeout(() => {
+    wiggleIndex.value = null;
+  }, GIFT_WIGGLE_MS);
+};
+
+// 取该档位对应的奖励：优先按奖励自带的 lampLevel 匹配，否则按等级下标取
+const getLevelRewards = (item) => {
+  const groups = lampGiftList.value || [];
+  const matched = groups.find(
+    (group) => Array.isArray(group) && group.length > 0 && group[0].lampLevel === item.lampLevel,
+  );
+  if (matched) return matched;
+  return groups[item.lampLevel - 1] || [];
 };
 
 // 获取任务数据
@@ -199,7 +253,7 @@ const getNewYear2026rankRewards = async () => {
     if (res && res.code === 200) {
       console.log(res.data, "res");
       // V2 接口直接返回数组（不再包一层 Map），每个元素是一档奖励
-      lampGiftList.value = [...(res.data || [])].reverse();
+      lampGiftList.value = [...(res.data || [])];
     } else {
       showToast(res.message);
     }
@@ -242,6 +296,12 @@ onMounted(() => {
   getNewYear2026rankRewards();
   getActivityNewYear2026List();
 });
+
+onUnmounted(() => {
+  clearTimeout(hallTimer);
+  clearTimeout(giftTimer);
+  clearTimeout(wiggleTimer);
+});
 </script>
 
 <style lang="scss" scoped>
@@ -259,8 +319,7 @@ onMounted(() => {
     flex-shrink: 0;
     box-sizing: border-box;
     padding-top: 56px;
-    background: url("@/assets/activity/newYear/light/bg_giftbox.png") no-repeat
-      bottom center;
+    background: url("@/assets/activity/newYear/light/bg_giftbox.png") no-repeat bottom center;
     background-size: 100% 100%;
     margin-top: 35px;
     margin-bottom: 35px;
@@ -275,8 +334,7 @@ onMounted(() => {
       display: flex;
       justify-content: center;
       align-items: center;
-      background: url("@/assets/activity/newYear/sign_reward_title.png")
-        no-repeat bottom center;
+      background: url("@/assets/activity/newYear/sign_reward_title.png") no-repeat bottom center;
       background-size: cover;
       > span {
         font-weight: bold;
@@ -293,8 +351,7 @@ onMounted(() => {
       box-sizing: border-box;
       margin: 0 auto 18px;
       padding: 15px 27px;
-      background: url("@/assets/activity/newYear/light/bg_giftbox_text.png")
-        no-repeat center center;
+      background: url("@/assets/activity/newYear/light/bg_giftbox_text.png") no-repeat center center;
       background-size: 100% 100%;
       font-size: 12px;
       color: #fff099;
@@ -344,8 +401,7 @@ onMounted(() => {
         width: 124px;
         height: 127px;
         box-sizing: border-box;
-        background: url("@/assets/activity/newYear/light/bg_giftbox_item.png")
-          no-repeat center center;
+        background: url("@/assets/activity/newYear/light/bg_giftbox_item.png") no-repeat center center;
         background-size: 100% 100%;
         display: flex;
         flex-direction: column;
@@ -403,8 +459,7 @@ onMounted(() => {
           border-radius: 12px;
           background:
             linear-gradient(0deg, #8c3fd9, #8c3fd9) padding-box,
-            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
-              border-box;
+            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%) border-box;
           display: flex;
           justify-content: center;
           align-items: center;
@@ -431,6 +486,18 @@ onMounted(() => {
             width: auto;
             height: auto;
             object-fit: contain;
+            transition:
+              transform 0.14s ease,
+              filter 0.14s ease;
+          }
+          // 点击态：按下缩放并提亮
+          &.gift-img-active > img {
+            transform: scale(0.9);
+            filter: brightness(1.2);
+          }
+          // 点击时晃一下
+          &.gift-img-wiggle {
+            animation: gift-wiggle 0.9s ease-in-out;
           }
         }
         > .lv-number {
@@ -446,8 +513,7 @@ onMounted(() => {
           border-radius: 12px;
           background:
             linear-gradient(0deg, #8c3fd9, #8c3fd9) padding-box,
-            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
-              border-box;
+            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%) border-box;
           display: flex;
           justify-content: center;
           align-items: center;
@@ -474,6 +540,14 @@ onMounted(() => {
       justify-content: flex-start;
       align-items: flex-start;
       gap: 1px;
+      transition:
+        transform 0.14s ease,
+        filter 0.14s ease;
+      // 点击态：按下缩放并提亮，动效播完由 JS 打开弹窗
+      &.hall-of-fame-active {
+        transform: scale(0.94);
+        filter: brightness(1.15);
+      }
       .left {
         width: 87px;
         display: flex;
@@ -532,8 +606,7 @@ onMounted(() => {
           border: 2px solid transparent;
           background:
             linear-gradient(0deg, #8c3fd9, #8c3fd9) padding-box,
-            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
-              border-box;
+            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%) border-box;
           > span {
             // 文字金色渐变 + 投影
             background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
@@ -548,9 +621,12 @@ onMounted(() => {
         width: 16px;
         height: 21px;
         margin-top: 4px;
-        // 阿语下箭头朝向需要水平翻转
+        // 未点击时常驻轻推，引导点击
+        animation: hall-arrow-guide 1.4s ease-in-out infinite;
+        // 阿语下箭头朝向需要水平翻转，动画里一并带上翻转
         &.is-ar {
           transform: scaleX(-1);
+          animation-name: hall-arrow-guide-ar;
         }
       }
     }
@@ -576,8 +652,7 @@ onMounted(() => {
     height: 636px;
     box-sizing: border-box;
     padding-top: 65px;
-    background: url("@/assets/activity/newYear/light/bg_task.png") no-repeat
-      bottom center;
+    background: url("@/assets/activity/newYear/light/bg_task.png") no-repeat bottom center;
     background-size: 100% 100%;
     position: relative;
     .title {
@@ -591,8 +666,7 @@ onMounted(() => {
       display: flex;
       justify-content: center;
       align-items: center;
-      background: url("@/assets/activity/newYear/sign_reward_title.png")
-        no-repeat bottom center;
+      background: url("@/assets/activity/newYear/sign_reward_title.png") no-repeat bottom center;
       background-size: cover;
       > span {
         font-weight: bold;
@@ -619,8 +693,7 @@ onMounted(() => {
         align-items: center;
         width: 342px;
         height: 77px;
-        background: url("@/assets/activity/newYear/light/bg_task_item.png")
-          no-repeat bottom center;
+        background: url("@/assets/activity/newYear/light/bg_task_item.png") no-repeat bottom center;
         background-size: 100% 100%;
         flex-shrink: 0;
         box-sizing: border-box;
@@ -683,8 +756,7 @@ onMounted(() => {
           border: 2px solid transparent;
           background:
             linear-gradient(0deg, #8c3fd9, #8c3fd9) padding-box,
-            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
-              border-box;
+            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%) border-box;
           > span {
             // 文字金色渐变
             background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
@@ -697,6 +769,68 @@ onMounted(() => {
         }
       }
     }
+  }
+}
+
+// 礼盒图晃动：点击时晃一下
+@keyframes gift-wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-6deg);
+  }
+  40% {
+    transform: rotate(6deg);
+  }
+  60% {
+    transform: rotate(-4deg);
+  }
+  80% {
+    transform: rotate(3deg);
+  }
+}
+
+// 名人堂箭头常驻引导：短暂停顿后轻推两下，提示可点击（LTR 向右）
+@keyframes hall-arrow-guide {
+  0%,
+  55%,
+  100% {
+    transform: translateX(0);
+  }
+  65% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(0);
+  }
+  85% {
+    transform: translateX(4px);
+  }
+  95% {
+    transform: translateX(0);
+  }
+}
+
+// 阿语下保持箭头水平翻转，位移方向朝左
+@keyframes hall-arrow-guide-ar {
+  0%,
+  55%,
+  100% {
+    transform: scaleX(-1) translateX(0);
+  }
+  65% {
+    transform: scaleX(-1) translateX(4px);
+  }
+  75% {
+    transform: scaleX(-1) translateX(0);
+  }
+  85% {
+    transform: scaleX(-1) translateX(4px);
+  }
+  95% {
+    transform: scaleX(-1) translateX(0);
   }
 }
 </style>

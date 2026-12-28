@@ -20,8 +20,10 @@
           :class="[
             { 'breathing-button': !signModule.todaySigned, 'btn-signed': signModule.todaySigned },
             'btn-sign-in',
+            { 'btn-press': activeBtn === 'sign' },
           ]"
-          @click="signButton"
+          @click="btnPress('sign', signButton)"
+          @animationend="onBtnAnimEnd"
         >
           {{ !signModule.todaySigned ? $t("newYear.signIn") : $t("newYear.signedInToday") }}
         </div>
@@ -61,8 +63,10 @@
               { status2: item.status === 1 },
               { status1: item.status === 2 },
               'btn-received',
+              { 'btn-press': activeBtn === 'received-' + index },
             ]"
-            @click="addUpSign(item)"
+            @click="btnPress('received-' + index, () => addUpSign(item))"
+            @animationend="onBtnAnimEnd"
           >
             <span>{{ $t("newYear.received") }}</span>
           </div>
@@ -71,7 +75,12 @@
     </div>
     <!-- 签到日历 -->
     <div class="calendar">
-      <div class="calendar-rule" @click="reSignRuleShow = true">
+      <div
+        class="calendar-rule"
+        :class="{ 'btn-press': activeBtn === 'rule' }"
+        @click="btnPress('rule', () => (reSignRuleShow = true))"
+        @animationend="onBtnAnimEnd"
+      >
         <span>{{ $t("newYear.reSignRules") }}</span>
       </div>
       <div class="title">
@@ -80,8 +89,9 @@
       <div class="list">
         <div
           class="item"
-          @click="calendarSgin(item)"
-          :class="'item' + item.status"
+          :class="['item' + item.status, { 'btn-press': activeBtn === 'calendar-' + index }]"
+          @click="btnPress('calendar-' + index, () => calendarSgin(item))"
+          @animationend="onBtnAnimEnd"
           v-for="(item, index) in signModule.signList"
           :key="index"
         >
@@ -321,6 +331,23 @@ const getNewYear2026Pay = async (type, index, flag = false) => {
   } catch (error) {
     console.error("Error fetching anchor info:", error);
   }
+};
+
+// 按钮点击态：动画播完后执行各自动作（签到 / 补签 / 领取 / 补签规则）
+const activeBtn = ref("");
+let pendingBtnAction = null;
+const btnPress = (key, action) => {
+  if (activeBtn.value) return;
+  activeBtn.value = key;
+  pendingBtnAction = action;
+};
+const onBtnAnimEnd = (e) => {
+  // 只响应自身动画，忽略子元素动画冒泡
+  if (e.target !== e.currentTarget) return;
+  activeBtn.value = "";
+  const action = pendingBtnAction;
+  pendingBtnAction = null;
+  if (action) action();
 };
 
 // 日历上点击签到
@@ -994,6 +1021,23 @@ onUnmounted(() => {
         white-space: nowrap;
       }
     }
+  }
+  // 按钮点击态：按下缩放提亮，动画结束由 JS 执行动作
+  .btn-press {
+    animation: btn-press 0.3s ease;
+  }
+}
+
+// 按钮点击态：按下缩小提亮再回弹
+@keyframes btn-press {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(0.94);
+    filter: brightness(1.15);
   }
 }
 </style>
