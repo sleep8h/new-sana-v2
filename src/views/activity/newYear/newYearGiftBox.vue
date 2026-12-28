@@ -64,11 +64,13 @@
               {{ `${store.language === "ar" ? item.descAr : item.descEn}` }}
             </div>
             <div class="number">
-              <span>{{ item.exp }}</span>
+              <span>({{ item.exp }}</span>
+              <img :src="starIcon" alt="" />
+              <span>)</span>
             </div>
           </div>
           <div class="task-progress">
-            {{ `${item.finishProcess}/${item.process}` }}
+            <span>{{ `${item.finishProcess}/${item.process}` }}</span>
           </div>
         </div>
       </div>
@@ -103,6 +105,8 @@ import box5 from "@/assets/activity/newYear/light/box5.png";
 import box6 from "@/assets/activity/newYear/light/box6.png";
 import box7 from "@/assets/activity/newYear/light/box7.png";
 import box8 from "@/assets/activity/newYear/light/box8.png";
+// 任务奖励数值后的星光图标
+import starIcon from "@/assets/activity/newYear/light/bg_task_icon.png";
 // 定义emit
 const emit = defineEmits(["timeChange"]);
 
@@ -254,6 +258,7 @@ onMounted(() => {
   .lamp {
     width: 368px;
     height: 970px;
+    flex-shrink: 0;
     box-sizing: border-box;
     padding-top: 56px;
     background: url("@/assets/activity/newYear/light/bg_giftbox.png") no-repeat
@@ -338,19 +343,21 @@ onMounted(() => {
         // 档位卡片 bg_giftbox_item.png 为 274×281 的 2 倍图，展示尺寸 137×140
         position: absolute;
         z-index: 2;
-        width: 137px;
-        height: 140px;
+        width: 124px;
+        height: 127px;
         box-sizing: border-box;
         background: url("@/assets/activity/newYear/light/bg_giftbox_item.png")
           no-repeat center center;
         background-size: 100% 100%;
         display: flex;
         flex-direction: column;
-        justify-content: flex-start;
+        justify-content: center;
         align-items: center;
 
         // LV1 居中、LV2~LV7 左右交错、LV8 居中（逻辑属性，RTL 自动镜像）
         &.level-item-1 {
+          width: 137px;
+          height: 140px;
           top: 8px;
           left: 50%;
           transform: translateX(-50%);
@@ -364,24 +371,25 @@ onMounted(() => {
           right: 21px;
         }
         &.level-item-4 {
-          top: 500px;
-          left: 34px;
+          top: 330px;
+          left: 21px;
         }
         &.level-item-5 {
-          top: 500px;
-          left: 197px;
+          top: 330px;
+          right: 21px;
         }
         &.level-item-6 {
-          top: 634px;
-          left: 34px;
+          top: 484px;
+          left: 21px;
         }
         &.level-item-7 {
-          top: 634px;
-          left: 197px;
+          top: 484px;
+          right: 21px;
         }
         &.level-item-8 {
-          top: 768px;
-          left: 116px;
+          top: 638px;
+          left: 50%;
+          transform: translateX(-50%);
         }
 
         > .lv-label {
@@ -521,12 +529,12 @@ onMounted(() => {
   }
   .task {
     width: 100%;
-    height: 682px;
+    height: 636px;
     box-sizing: border-box;
-    padding-top: 40px;
+    padding-top: 65px;
     background: url("@/assets/activity/newYear/light/bg_task.png") no-repeat
       bottom center;
-    background-size: 100% 642px;
+    background-size: 100% 100%;
     position: relative;
     .title {
       top: -24px;
@@ -552,53 +560,55 @@ onMounted(() => {
       }
     }
     .task-list {
-      width: 333px;
+      width: 342px;
       height: 540px;
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
       align-items: center;
       overflow-y: auto;
-      margin-top: 8px;
+      margin: 0 auto;
+      gap: 9px;
       .item {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        width: 333px;
-        height: 85px;
+        width: 342px;
+        height: 77px;
         background: url("@/assets/activity/newYear/light/bg_task_item.png")
           no-repeat bottom center;
-        background-size: cover;
+        background-size: 100% 100%;
         flex-shrink: 0;
         box-sizing: border-box;
-        padding: 12px 14px 12px 20px;
-        margin-bottom: 4px;
+        padding-top: 22px;
+        padding-bottom: 22px;
+        padding-inline-start: 15px;
+        padding-inline-end: 25px;
         .sub-title-number {
           display: flex;
           flex-direction: column;
           justify-content: center;
           align-items: flex-start;
           .sub-title {
-            width: 193px;
-            height: 40px;
+            width: 200px;
+            line-height: 17px;
             font-weight: bold;
             font-size: 14px;
-            color: #ffdd17;
-            line-height: 20px;
-            text-align: left;
-            font-style: normal;
+            color: #FFFFFF;
+            text-align: start;
           }
           .sub-title-ar {
-            text-align: right;
+            text-align: end;
           }
 
           .number {
             display: flex;
-            justify-content: flex-start;
+            // 与任务文案同宽并居中，保证奖励数值在文案下方居中显示
+            width: 200px;
+            justify-content: center;
             align-items: center;
             > span {
-              width: 23px;
-              height: 18px;
+              // 宽度随文字收缩，图标紧跟数值，避免固定 23px 留出空档
               font-weight: bold;
               font-size: 14px;
               color: #ffffff;
@@ -606,17 +616,40 @@ onMounted(() => {
               text-align: left;
               font-style: normal;
             }
+            > img {
+              width: 18px;
+              height: 18px;
+              margin-inline: 2px;
+              object-fit: contain;
+            }
           }
         }
         .task-progress {
           width: 51px;
           height: 20px;
+          box-sizing: border-box;
           font-weight: bold;
           font-size: 14px;
-          color: #ffee8e;
-          line-height: 20px;
+          line-height: 16px;
           text-align: center;
           font-style: normal;
+          // 紫色底 + 渐变描边 + 投影 + 12px 圆角
+          // border-image 与 border-radius 互斥，改用透明边框 + 双层背景实现渐变描边
+          border-radius: 12px;
+          border: 2px solid transparent;
+          background:
+            linear-gradient(0deg, #8c3fd9, #8c3fd9) padding-box,
+            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
+              border-box;
+          > span {
+            // 文字金色渐变
+            background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            // 投影给文字（渐变文字用 filter 才能跟随字形）
+            filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+          }
         }
       }
     }
