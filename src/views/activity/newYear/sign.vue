@@ -920,7 +920,7 @@ onUnmounted(() => {
           }
         }
         .reward {
-          width: 55px;
+          width: auto;
           height: 44px;
           position: absolute;
           z-index: 3;
