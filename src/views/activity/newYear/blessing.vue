@@ -81,7 +81,7 @@
                 <img :src="danmu.avatar" alt="" />
               </div>
               <div :class="'level' + danmu.level">
-                <div>{{ store.language === "ar" ? danmu.ar : danmu.en }}</div>
+                <div>{{ barrageText(danmu) }}</div>
                 <img v-if="danmu.level === 10" src="@/assets/activity/newYear/blessing/multiplex10.png" alt="" />
               </div>
             </div>
@@ -223,7 +223,6 @@
       v-model:isShow="prayerTextShow"
       @close="prayerTextShow = false"
       :type="prayerType"
-      :key="new Date().getTime()"
       @confirm="prayerConfirm"
     />
     <!-- 祈福奖励弹窗 1次 -->
@@ -305,6 +304,15 @@ const barrageInfo = ref({
 // 弹幕速度：每条弹幕插入时读取当前值，定时随机波动制造快慢差异
 const barrageSpeeds = ref(48);
 let barrageSpeedsTimer = null;
+// 自己发送的弹幕（文案取自自己选择的祈福文案）
+const myBarrage = ref(null);
+
+// 弹幕文案：按接口返回的文案索引映射到祈福弹窗的文案列表，没有索引时回退接口文案
+const barrageText = (danmu) => {
+  const idx = Number(danmu.index);
+  if (idx >= 1 && idx <= 5) return t(`newYear.blessingSendText${idx}`);
+  return store.language === "ar" ? danmu.ar : danmu.en;
+};
 const prayerType = ref(1);
 const eventGiftList = ref([]);
 const prayerRewardList = ref([]);
@@ -368,6 +376,12 @@ const draw = (num) => {
 const prayerConfirm = (e) => {
   let type = prayerType.value === 1 ? 3 : 4;
   prayerTextShow.value = false;
+  // 记录本次选择的文案索引，弹幕按该索引映射祈福文案列表
+  myBarrage.value = {
+    avatar: defaultAvatar,
+    level: prayerType.value === 10 ? 10 : 1,
+    index: e,
+  };
   getNewYear2026Pay(type, e);
 };
 
@@ -506,6 +520,11 @@ const getNewYear2026rankDrawInfo = async (groupType) => {
     });
     if (res && res.code === 200) {
       barrageInfo.value = res.data;
+      barrageInfo.value.barrageList = barrageInfo.value.barrageList || [];
+      // 自己发送的弹幕置顶，文案使用自己选择的，不依赖接口返回的文案
+      if (myBarrage.value) {
+        barrageInfo.value.barrageList.unshift({ ...myBarrage.value });
+      }
       barrageInfo.value.drawHistory = barrageInfo.value.drawHistory.map((item) => {
         const arr = prayerRewardList.value.find((items) => items.rewardRefId === item.giftId) || {};
         return {

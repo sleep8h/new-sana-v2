@@ -53,7 +53,7 @@
             <div class="reward-img">
               <img :src="item.rewardUrl" alt="" />
             </div>
-            <sanaAutoText class="reward-name" :key="new Date().getTime()">
+            <sanaAutoText class="reward-name">
               <span>{{ `${item.rewardName}*${item.rewardNum}` }}</span>
             </sanaAutoText>
           </div>

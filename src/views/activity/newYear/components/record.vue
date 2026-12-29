@@ -10,7 +10,7 @@
           <div class="gift-img">
             <img :src="item.rewardUrl" alt="" />
           </div>
-          <div class="num">{{ $t("newYear.dayText", { num: item.day }) }}</div>
+          <div class="num" v-if="showDay(item)">{{ $t("newYear.dayText", { num: item.giftNum }) }}</div>
           <!-- <sanaAutoText class="num" :key="new Date().getTime()">
             {{ `${item.rewardName}*${item.giftNum}` }}
           </sanaAutoText> -->
@@ -62,6 +62,10 @@ const formatDate = (time) => {
   const day = date.getDate();
   return `${month < 10 ? "0" + month : month}-${day < 10 ? "0" + day : day}`;
 };
+
+// giftType 11=金币、12=礼物 不展示天数
+const COUNT_REWARD_TYPES = [11, 12];
+const showDay = (item) => !COUNT_REWARD_TYPES.includes(Number(item.giftType));
 
 // 点击态：按下动画播放完再执行原点击逻辑
 const activePress = ref("");

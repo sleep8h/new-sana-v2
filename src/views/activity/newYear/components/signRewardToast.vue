@@ -13,7 +13,7 @@
             <div class="gift-img">
               <img :src="item.url" alt="" />
             </div>
-            <sanaAutoText class="text" :key="new Date().getTime()">
+            <sanaAutoText class="text">
               {{ `${item.rewardName}*${item.giftNum}` }}
             </sanaAutoText>
           </div>

@@ -15,8 +15,8 @@
             <div class="gift-img">
               <img :src="item.rewardUrl" alt="" />
             </div>
-            <sanaAutoText class="text" :key="new Date().getTime()">
-              {{ `${item.rewardName}*${item.giftNum}` }}
+            <sanaAutoText class="text">
+              {{ rewardLabel(item) }}
             </sanaAutoText>
           </div>
         </div>
@@ -57,6 +57,15 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:isShow", "close"]);
+
+// 奖励文案：名称*数量，rewardType 11=金币、12=礼物 直接显示数量，其余（钻石）数量后加 D
+const COUNT_REWARD_TYPES = [11, 12];
+const rewardLabel = (item) => {
+  const count = item.giftNum ?? item.rewardValue;
+  if (count === undefined || count === null || count === "") return item.rewardName;
+  const unit = COUNT_REWARD_TYPES.includes(Number(item.rewardType)) ? "" : "D";
+  return `${item.rewardName}*${count}${unit}`;
+};
 
 const closeModal = () => {
   emit("update:isShow", false);

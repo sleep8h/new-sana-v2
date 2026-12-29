@@ -30,8 +30,9 @@
           :class="{ 'press-active': activePress === 'cancel' }"
           @click="pressClick('cancel', () => remember())"
           @animationend="onPressEnd"
+          2
         >
-          {{ $t("newYear.blessingSendLater") }}
+          <sanaAutoText class="cancel-text">{{ $t("newYear.blessingSendLater") }}</sanaAutoText>
         </div>
       </div>
       <div
@@ -250,7 +251,21 @@ onMounted(() => {
         text-align: center;
         color: #fff0c2;
         box-sizing: border-box;
-        padding: 0 50px;
+        padding: 0 20px;
+      }
+      // 长文案交给公共滚动组件 sanaAutoText（组件内部处理溢出与滚动节奏）
+      .cancel {
+        overflow: hidden;
+        > .cancel-text {
+          width: 100%;
+          font-size: 15px;
+          line-height: 15px;
+          color: #fff0c2;
+          :deep(span) {
+            flex-shrink: 0;
+            white-space: nowrap;
+          }
+        }
       }
     }
     .toast-close {

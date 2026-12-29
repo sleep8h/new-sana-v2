@@ -18,7 +18,7 @@
     <!-- 奖励区 -->
     <div class="rank-panel">
       <div class="rank-panel-title">
-        <span>{{ $t("newYear.rankingReward") }}</span>
+        <span>{{ $t("newYear.reward") }}</span>
       </div>
       <!-- 奖励骨架屏 -->
       <div class="reward-list" v-if="loading">
@@ -60,9 +60,7 @@
                   </div>
                 </div>
                 <sanaAutoText class="reward-name">
-                  {{
-                    `${store.language === "ar" ? items.rewardNameAr : items.rewardName} ${items.rewardValue ? " * " + items.rewardValue : ""}`
-                  }}
+                  {{ rewardLabel(items) }}
                 </sanaAutoText>
               </div>
             </div>
@@ -309,6 +307,16 @@ const onArrowClick = (dir) => {
     activeArrow.value = "";
     dir === "left" ? onLeftArrow() : onRightArrow();
   }, PRESS_MS);
+};
+
+// 奖励文案：名称*数量，rewardType 11=金币、12=礼物 直接显示数量，其余（钻石）数量后加 D
+const COUNT_REWARD_TYPES = [11, 12];
+const rewardLabel = (item) => {
+  const name = store.language === "ar" ? item.rewardNameAr || item.rewardName : item.rewardName;
+  const count = item.rewardValue ?? item.giftNum;
+  if (count === undefined || count === null || count === "") return name;
+  const unit = COUNT_REWARD_TYPES.includes(Number(item.rewardType)) ? "" : "D";
+  return `${name}*${count}${unit}`;
 };
 
 // 列表前三条背景依次为金 / 紫 / 蓝，第四条起统一蓝紫
@@ -840,13 +848,12 @@ onUnmounted(() => {
         display: block;
         text-align: center;
         box-sizing: border-box;
-        padding-inline-start: 35px;
-        padding-inline-end: 5px;
+        padding: 0 20px;
         &::before {
           position: absolute;
           content: "";
           // 名次徽标跟随文字方向：阿语（RTL）下自动贴到右侧，与 padding-inline-start 对称
-          inset-inline-start: 0;
+          inset-inline-start: -15px;
           top: -4px;
           width: 38px;
           height: 48px;
@@ -891,11 +898,11 @@ onUnmounted(() => {
         .photo {
           position: absolute;
           z-index: 1;
-          top: 34px;
+          top: 50px;
           left: 50%;
           transform: translateX(-50%);
-          width: 92px;
-          height: 92px;
+          width: 116px;
+          height: 116px;
           border-radius: 50%;
           overflow: hidden;
           > img {
@@ -918,27 +925,29 @@ onUnmounted(() => {
         position: absolute;
         z-index: 4;
         top: 132px;
-        left: 15px;
+        left: 20px;
         width: 144px;
-        height: 40px;
+        height: 45px;
         color: #250000;
         font-size: 18px;
-        line-height: 40px;
+        line-height: 45px;
         display: block;
         text-align: center;
         box-sizing: border-box;
-        padding-inline-start: 40px;
-        padding-inline-end: 8px;
+        padding: 0 20px;
         &::before {
           position: absolute;
           content: "";
           // 名次徽标跟随文字方向：阿语（RTL）下自动贴到右侧，与 padding-inline-start 对称
-          inset-inline-start: 0;
+          inset-inline-start: -15px;
           top: -4px;
           width: 38px;
           height: 48px;
           background: url("@/assets/activity/newYear/rank/num_2.png") no-repeat center center;
           background-size: 100% 100%;
+        }
+        .nick-text {
+          width: 100%;
         }
       }
       .value {
@@ -983,13 +992,20 @@ onUnmounted(() => {
 
   // 前三名昵称：单行显示，超出裁切
   .rank-podium .nick {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    // 文字压在名次徽标（::before）之上，避免被 num_x 图遮挡
+    // 裁切只放在内层文字上，容器保持可见，避免把名次徽标（num_x）一起裁掉
+    overflow: visible;
+    // 名次徽标固定在下层
+    &::before {
+      z-index: 0;
+    }
+    // 昵称文字压在名次徽标（::before）之上
     > .nick-text {
       position: relative;
-      z-index: 2;
+      z-index: 3;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 
