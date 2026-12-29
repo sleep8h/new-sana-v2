@@ -33,30 +33,46 @@
           <div class="reward-group" v-for="group in groups" :key="group.lv">
             <img class="group-title-img" :src="group.img" :alt="group.label" />
 
-            <!-- 第一排：前两个奖励（左窄右宽） -->
-            <div class="reward-row row-top" v-if="group.top.length">
-              <div class="reward-item" v-for="(item, i) in group.top" :key="'t' + i">
+            <!-- 第一排：默认两个奖励，TOP1 为三个奖励 -->
+            <div
+              class="reward-row row-top"
+              :class="{ 'row-three': group.topThree }"
+              v-if="group.top.length"
+            >
+              <div
+                class="reward-item"
+                v-for="(item, i) in group.top"
+                :key="'t' + i"
+              >
                 <div class="reward-thumb">
-                  <img :src="item.rewardUrl || item.url" alt="" />
+                  <img
+                    :src="item.rewardUrl || item.url"
+                    :class="{ 'start-page-img': item.isStartPage }"
+                    alt=""
+                  />
                 </div>
                 <sanaAutoText class="reward-name">
-                  <span>
-                    {{ `${store.language === "ar" ? item.rewardNameAr || item.rewardName : item.rewardName}*${item.rewardValue}*2` }}</span
-                  >
+                  <span>{{ rewardLabel(item) }}</span>
                 </sanaAutoText>
               </div>
             </div>
 
             <!-- 第二排：剩余奖励等分 -->
             <div class="reward-row row-rest" v-if="group.rest.length">
-              <div class="reward-item" v-for="(item, i) in group.rest" :key="'r' + i">
+              <div
+                class="reward-item"
+                v-for="(item, i) in group.rest"
+                :key="'r' + i"
+              >
                 <div class="reward-thumb">
-                  <img :src="item.rewardUrl || item.url" alt="" />
+                  <img
+                    :src="item.rewardUrl || item.url"
+                    :class="{ 'start-page-img': item.isStartPage }"
+                    alt=""
+                  />
                 </div>
                 <sanaAutoText class="reward-name">
-                  <span>
-                    {{ `${store.language === "ar" ? item.rewardNameAr || item.rewardName : item.rewardName}*${item.rewardValue}*2` }}</span
-                  >
+                  <span>{{ rewardLabel(item) }}</span>
                 </sanaAutoText>
               </div>
             </div>
@@ -80,6 +96,8 @@ import top1Img from "@/assets/activity/newCp/top1.png";
 import top2Img from "@/assets/activity/newCp/top2.png";
 import top3Img from "@/assets/activity/newCp/top3.png";
 import top4Img from "@/assets/activity/newCp/top4.png";
+import bootPageEnImg from "@/assets/activity/newCp/bootPage-en.png";
+import bootPageArImg from "@/assets/activity/newCp/bootPage-ar.png";
 
 // 名次标题切图：TOP1/2/3 各一张，第 4 名起统一用 top4
 const TOP_IMAGES = { 1: top1Img, 2: top2Img, 3: top3Img };
@@ -95,10 +113,32 @@ const rewardMap = ref({});
 // 加载中：展示骨架屏
 const loading = ref(true);
 
+// 接口没有下发「自定义起始页」奖励，但月榜 TOP1 实际有这个奖励：前端写死追加
+// ar 用阿语名称 + 阿语切图，其他语言用英文名称 + 英文切图
+const startPageItem = computed(() => ({
+  isStartPage: true,
+  rewardName: "Customized Start Page",
+  rewardNameAr: "صفحة بداية مخصصة",
+  rewardValue: 7,
+  rewardUrl: store.language === "ar" ? bootPageArImg : bootPageEnImg,
+}));
+
+// 奖励名称：ar 取 rewardNameAr，其他取 rewardName；接口原有奖励末尾带 *2，写死的起始页不带
+const rewardLabel = (item) => {
+  const name =
+    store.language === "ar"
+      ? item.rewardNameAr || item.rewardName
+      : item.rewardName;
+  const text = `${name}*${item.rewardValue}`;
+  return item.isStartPage ? text : `${text}*2`;
+};
+
 // 转成按名次升序的分组数组：TOP1-3 各一组，4 名及以后奖励相同，合并为一组（TOP4-10）
 // 每组前两个奖励放第一排，其余放第二排
 const groups = computed(() => {
-  const entries = Object.entries(rewardMap.value || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+  const entries = Object.entries(rewardMap.value || {}).sort(
+    (a, b) => Number(a[0]) - Number(b[0]),
+  );
   // 兼容后端 key 从 0 开始的情况：key=0 即第一名，标签展示为 TOP1
   const offset = entries.length && Number(entries[0][0]) === 0 ? 1 : 0;
   const list = entries.map(([lv, rewards]) => ({
@@ -108,14 +148,29 @@ const groups = computed(() => {
 
   const result = list
     .filter((g) => g.lv <= 3)
-    .map((g) => ({
-      lv: g.lv,
-      label: `TOP${g.lv}`,
-      img: getTopImage(g.lv),
-      top: g.rewards.slice(0, 2),
-      // 月榜奖励固定两行两个：第二行最多取 2 个
-      rest: g.rewards.slice(2, 4),
-    }));
+    .map((g) => {
+      // 月榜 TOP1 接口返回 4 个奖励，前面再写死追加「自定义起始页」，共 5 个：
+      // 第一排 3 个，第二排 2 个，单卡尺寸与其他名次一致
+      if (g.lv === 1) {
+        const rewards = [startPageItem.value, ...g.rewards];
+        return {
+          lv: 1,
+          label: "TOP1",
+          img: getTopImage(1),
+          top: rewards.slice(0, 3),
+          rest: rewards.slice(3, 5),
+          topThree: true,
+        };
+      }
+      return {
+        lv: g.lv,
+        label: `TOP${g.lv}`,
+        img: getTopImage(g.lv),
+        top: g.rewards.slice(0, 2),
+        // 月榜奖励固定两行两个：第二行最多取 2 个
+        rest: g.rewards.slice(2, 4),
+      };
+    });
 
   // 第 4 名起的奖励一致，只展示一次，标题合并为 TOP4-10，切图统一用 top4
   const merged = list.filter((g) => g.lv >= 4);
@@ -125,7 +180,8 @@ const groups = computed(() => {
     const sample = merged.find((g) => g.rewards.length) || first;
     result.push({
       lv: `${first.lv}-${last.lv}`,
-      label: merged.length === 1 ? `TOP${first.lv}` : `TOP${first.lv}-${last.lv}`,
+      label:
+        merged.length === 1 ? `TOP${first.lv}` : `TOP${first.lv}-${last.lv}`,
       img: top4Img,
       top: sample.rewards.slice(0, 2),
       // 月榜奖励固定两行两个：第二行最多取 2 个
@@ -172,7 +228,8 @@ onMounted(fetchData);
     width: 361px;
     height: 645px;
     // 弹窗外框：底部玫瑰、顶部蝴蝶结花边
-    background: url("@/assets/activity/newCp/weeklyRewardBg.png") center center no-repeat;
+    background: url("@/assets/activity/newCp/weeklyRewardBg.png") center center
+      no-repeat;
     background-size: 100% 100%;
     .modal-title {
       position: absolute;
@@ -217,7 +274,6 @@ onMounted(fetchData);
 
         .reward-item {
           width: 91px;
-          height: 111px;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -232,9 +288,11 @@ onMounted(fetchData);
             border: 3px solid transparent;
             background:
               linear-gradient(180deg, #dc4080 0%, #ffcbdf 100%) padding-box,
-              linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%) border-box;
+              linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
+                border-box;
             width: 100%;
-            height: 103px;
+            // 卡片高度与宽度一致，91*91 正方形
+            height: 91px;
             box-sizing: border-box;
             padding: 5px;
             img {
@@ -243,6 +301,15 @@ onMounted(fetchData);
               width: auto;
               height: auto;
               object-fit: contain;
+
+              &.start-page-img {
+                box-sizing: border-box;
+                border: 1px solid transparent;
+                border-radius: 6px;
+                background:
+                  linear-gradient(#ffffff, #ffffff) padding-box,
+                  linear-gradient(180deg, #FF99FD 0%, #995C98 100%) border-box;
+              }
             }
           }
           .reward-name {
@@ -262,6 +329,10 @@ onMounted(fetchData);
         gap: 34px;
         justify-content: center;
       }
+      // TOP1 第一排 3 个：91*3 + 8*2 = 289，刚好铺满内容区宽度
+      .row-three {
+        gap: 8px;
+      }
       .row-rest {
         gap: 34px;
         // 两行都是两个，尺寸与第一行保持一致，仅居中排列
@@ -273,7 +344,12 @@ onMounted(fetchData);
     .skeleton {
       .sk-title,
       .sk-item {
-        background: linear-gradient(90deg, #f6dfe9 25%, #fdf1f6 37%, #f6dfe9 63%);
+        background: linear-gradient(
+          90deg,
+          #f6dfe9 25%,
+          #fdf1f6 37%,
+          #f6dfe9 63%
+        );
         background-size: 400% 100%;
         animation: skShimmer 1.4s ease infinite;
         border-radius: 10px;
@@ -291,7 +367,7 @@ onMounted(fetchData);
       }
       .sk-item {
         width: 91px;
-        height: 111px;
+        height: 117px;
       }
     }
 
