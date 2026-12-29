@@ -146,7 +146,8 @@ const fetchRank = async () => {
     const res = await api.rank(store, 1);
     if (res?.code === 200) {
       const data = res.data || {};
-      rankList.value = (data.cpList || []).map(mapItem);
+      // 周榜只展示前 50 名
+      rankList.value = (data.cpList || []).slice(0, 50).map(mapItem);
       selfRank.value = data.cpSelf ? mapItem(data.cpSelf) : {};
       rewardLoveNum.value = selfRank.value.loveNum ?? 0;
     } else {

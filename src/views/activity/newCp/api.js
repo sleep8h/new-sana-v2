@@ -77,7 +77,7 @@ export const rank = (store, type, opts = {}) =>
     "/h5doings/activity/cp2026/rank",
     withAuth(store, {
       type,
-      size: opts.size ?? 29,
+      size: opts.size ?? 50,
       sub: opts.sub ?? false,
       ...(opts.str ? { str: opts.str } : {}),
     }),
