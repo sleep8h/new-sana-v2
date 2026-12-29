@@ -6,12 +6,18 @@
         <span>{{ $t("newYear.lightUpGiftBox") }}</span>
       </div>
       <div class="text">{{ $t("newYear.giftBoxText") }}</div>
-      <div class="hall-of-fame" :class="{ 'hall-of-fame-active': hallPressed }" @click="onHallOfFameClick">
+      <div
+        class="hall-of-fame"
+        :class="{ 'hall-of-fame-active': hallPressed }"
+        @click="onHallOfFameClick"
+      >
         <div class="left">
           <div class="avatar-list">
             <div
               class="avatar"
-              v-for="(item, index) in lampFullUsers.length === 0 ? 3 : lampFullUsers.slice(0, 3)"
+              v-for="(item, index) in lampFullUsers.length === 0
+                ? 3
+                : lampFullUsers.slice(0, 3)"
               :key="index"
             >
               <img v-if="item.avatar" :src="item.avatar" alt="" />
@@ -28,18 +34,31 @@
           :class="{ 'is-ar': store.language === 'ar' }"
         />
       </div>
+      <img
+        class="light-icon"
+        src="@/assets/activity/newYear/light/light.png"
+        alt=""
+      />
       <div class="my-new-moon">
         <span class="label">{{ $t("newYear.myStarlightLabel") }}</span>
         <span class="value">{{ signModule.moonBalance }}</span>
       </div>
       <div class="level-list">
-        <div class="level-item" :class="`level-item-${index + 1}`" v-for="(item, index) in levelList" :key="index">
+        <div
+          class="level-item"
+          :class="`level-item-${index + 1}`"
+          v-for="(item, index) in levelList"
+          :key="index"
+        >
           <div class="lv-label">
             <span>{{ `LV${item.lampLevel}` }}</span>
           </div>
           <div
             class="gift-img"
-            :class="{ 'gift-img-active': activeGift === index, 'gift-img-wiggle': wiggleIndex === index }"
+            :class="{
+              'gift-img-active': activeGift === index,
+              'gift-img-wiggle': wiggleIndex === index,
+            }"
             @click="onGiftClick(index, item)"
           >
             <img :src="item.giftImg" alt="" v-if="item.giftImg" />
@@ -72,8 +91,16 @@
         </div>
       </div>
     </div>
-    <tipToast v-model:isShow="tipShow" :content="$t('newYear.hallOfFameTip')" @close="tipShow = false" />
-    <hallOfFame v-model:isShow="hallOfFameShow" @close="hallOfFameShow = false" :list="lampFullUsers" />
+    <tipToast
+      v-model:isShow="tipShow"
+      :content="$t('newYear.hallOfFameTip')"
+      @close="tipShow = false"
+    />
+    <hallOfFame
+      v-model:isShow="hallOfFameShow"
+      @close="hallOfFameShow = false"
+      :list="lampFullUsers"
+    />
     <giftReward
       v-model:isShow="giftRewardShow"
       @close="giftRewardShow = false"
@@ -213,7 +240,10 @@ const onGiftClick = (index, item) => {
 const getLevelRewards = (item) => {
   const groups = lampGiftList.value || [];
   const matched = groups.find(
-    (group) => Array.isArray(group) && group.length > 0 && group[0].lampLevel === item.lampLevel,
+    (group) =>
+      Array.isArray(group) &&
+      group.length > 0 &&
+      group[0].lampLevel === item.lampLevel,
   );
   if (matched) return matched;
   return groups[item.lampLevel - 1] || [];
@@ -319,7 +349,8 @@ onUnmounted(() => {
     flex-shrink: 0;
     box-sizing: border-box;
     padding-top: 56px;
-    background: url("@/assets/activity/newYear/light/bg_giftbox.png") no-repeat bottom center;
+    background: url("@/assets/activity/newYear/light/bg_giftbox.png") no-repeat
+      bottom center;
     background-size: 100% 100%;
     margin-top: 35px;
     margin-bottom: 35px;
@@ -334,7 +365,8 @@ onUnmounted(() => {
       display: flex;
       justify-content: center;
       align-items: center;
-      background: url("@/assets/activity/newYear/sign_reward_title.png") no-repeat bottom center;
+      background: url("@/assets/activity/newYear/sign_reward_title.png")
+        no-repeat bottom center;
       background-size: cover;
       > span {
         font-weight: bold;
@@ -351,7 +383,8 @@ onUnmounted(() => {
       box-sizing: border-box;
       margin: 0 auto 18px;
       padding: 15px 27px;
-      background: url("@/assets/activity/newYear/light/bg_giftbox_text.png") no-repeat center center;
+      background: url("@/assets/activity/newYear/light/bg_giftbox_text.png")
+        no-repeat center center;
       background-size: 100% 100%;
       font-size: 12px;
       color: #fff099;
@@ -360,6 +393,15 @@ onUnmounted(() => {
       display: flex;
       justify-content: center;
       align-items: center;
+    }
+    > .light-icon {
+      // 星光 icon，压在我的星光值文案上方；绝对定位避免撑高文案块影响档位间距
+      position: absolute;
+      width: 95px;
+      height: 107px;
+      top: 438px;
+      left: 50%;
+      transform: translateX(-50%);
     }
     .my-new-moon {
       position: absolute;
@@ -401,7 +443,8 @@ onUnmounted(() => {
         width: 124px;
         height: 127px;
         box-sizing: border-box;
-        background: url("@/assets/activity/newYear/light/bg_giftbox_item.png") no-repeat center center;
+        background: url("@/assets/activity/newYear/light/bg_giftbox_item.png")
+          no-repeat center center;
         background-size: 100% 100%;
         display: flex;
         flex-direction: column;
@@ -459,7 +502,8 @@ onUnmounted(() => {
           border-radius: 12px;
           background:
             linear-gradient(0deg, #8c3fd9, #8c3fd9) padding-box,
-            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%) border-box;
+            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
+              border-box;
           display: flex;
           justify-content: center;
           align-items: center;
@@ -513,7 +557,8 @@ onUnmounted(() => {
           border-radius: 12px;
           background:
             linear-gradient(0deg, #8c3fd9, #8c3fd9) padding-box,
-            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%) border-box;
+            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
+              border-box;
           display: flex;
           justify-content: center;
           align-items: center;
@@ -606,7 +651,8 @@ onUnmounted(() => {
           border: 2px solid transparent;
           background:
             linear-gradient(0deg, #8c3fd9, #8c3fd9) padding-box,
-            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%) border-box;
+            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
+              border-box;
           > span {
             // 文字金色渐变 + 投影
             background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
@@ -652,7 +698,8 @@ onUnmounted(() => {
     height: 636px;
     box-sizing: border-box;
     padding-top: 65px;
-    background: url("@/assets/activity/newYear/light/bg_task.png") no-repeat bottom center;
+    background: url("@/assets/activity/newYear/light/bg_task.png") no-repeat
+      bottom center;
     background-size: 100% 100%;
     position: relative;
     .title {
@@ -666,7 +713,8 @@ onUnmounted(() => {
       display: flex;
       justify-content: center;
       align-items: center;
-      background: url("@/assets/activity/newYear/sign_reward_title.png") no-repeat bottom center;
+      background: url("@/assets/activity/newYear/sign_reward_title.png")
+        no-repeat bottom center;
       background-size: cover;
       > span {
         font-weight: bold;
@@ -693,7 +741,8 @@ onUnmounted(() => {
         align-items: center;
         width: 342px;
         height: 77px;
-        background: url("@/assets/activity/newYear/light/bg_task_item.png") no-repeat bottom center;
+        background: url("@/assets/activity/newYear/light/bg_task_item.png")
+          no-repeat bottom center;
         background-size: 100% 100%;
         flex-shrink: 0;
         box-sizing: border-box;
@@ -756,7 +805,8 @@ onUnmounted(() => {
           border: 2px solid transparent;
           background:
             linear-gradient(0deg, #8c3fd9, #8c3fd9) padding-box,
-            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%) border-box;
+            linear-gradient(90deg, #ffcb65 0%, #ffffff 51.92%, #ffc582 99.99%)
+              border-box;
           > span {
             // 文字金色渐变
             background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
