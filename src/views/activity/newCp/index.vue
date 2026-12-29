@@ -36,7 +36,7 @@
           <!-- 固定渲染 5 个卡片节点：保证与容器动画同时启动，自转相位严格抵消 -->
           <div
             class="cp-card"
-            :class="{ 'cp-card-first': index === 1, 'is-empty': !cpList[index - 1] }"
+            :class="{ 'cp-card-first': index === 1, 'is-empty': wheelCards[index - 1]?.empty }"
             v-for="index in 5"
             :key="index"
             :style="{
@@ -51,15 +51,15 @@
               <!-- 双圆头像（两人 CP，每人各带一个底图，重叠 8px）：左=自己，右=CP -->
               <div class="avatars">
                 <div class="avatar-wrap">
-                  <img class="avatar" :src="cpList[index - 1]?.avatar" alt="" />
+                  <img class="avatar" :src="wheelCards[index - 1]?.avatar" alt="" />
                 </div>
                 <div class="avatar-wrap">
-                  <img class="avatar" :src="cpList[index - 1]?.cpAvatar || cpList[index - 1]?.reAvatar" alt="" />
+                  <img class="avatar" :src="wheelCards[index - 1]?.cpAvatar || wheelCards[index - 1]?.reAvatar" alt="" />
                 </div>
               </div>
               <!-- 爱心数 + 小爱心图标 -->
               <div class="love-num">
-                {{ formatNum(cpList[index - 1]?.loveNum || 0) }} <span class="love-icon"></span>
+                {{ formatNum(wheelCards[index - 1]?.loveNum || 0) }} <span class="love-icon"></span>
               </div>
             </div>
           </div>
@@ -115,6 +115,8 @@ import { useI18n } from "vue-i18n";
 import { useMainStore } from "@/pinia/index.js";
 import * as api from "./api.js";
 import { formatNum } from "./utils.js";
+// 摩天轮空档位的占位头像
+import noAvatar from "@/assets/activity/newCp/noAvatar.png";
 
 import RollerCoaster from "./rollerCoaster.vue";
 import Week from "./week.vue";
@@ -145,6 +147,14 @@ const ellipsePoints = [
 ];
 // 摩天轮卡片数据（周榜前 5，字段 avatar=自己 / cpAvatar（兼容 reAvatar）=CP / loveNum）
 const cpList = ref([]);
+// 摩天轮固定 5 个卡片位：数据不足 5 对时用默认头像 + 爱心值 0 补齐
+const wheelCards = computed(() =>
+  Array.from({ length: 5 }, (_, i) =>
+    cpList.value[i]
+      ? { ...cpList.value[i], empty: false }
+      : { avatar: noAvatar, cpAvatar: noAvatar, loveNum: 0, empty: true },
+  ),
+);
 // 整页数据（selectedCp / cpList / signInfo / giftPacks），透传给子组件避免重复请求
 const pageData = ref({});
 const showChoose = ref(false);
@@ -435,10 +445,7 @@ onUnmounted(() => {
           // 卡片中心落在椭圆 border 上：left/top 由 JS 按百分比给出，这里只做自身居中
           transform: translate(-50%, -50%);
 
-          // 无该名次数据时隐藏内容，但节点仍在，保证自转动画与公转同时启动
-          &.is-empty .card-inner {
-            opacity: 0;
-          }
+          // 无该名次数据时仍展示卡片：占位头像 + 爱心值 0，不做透明/置灰处理
 
           // 第一名特殊背景
           &.cp-card-first .card-inner {

@@ -127,7 +127,7 @@
                   <img :src="r.rewardUrl || r.url" alt="" />
                 </div>
                 <sanaAutoText class="cell-label">
-                  <span>{{ `${store.language === "ar" ? r.rewardNameAr || r.rewardName : r.rewardName}*${r.rewardValue}` }}</span>
+                  <span>{{ rewardLabel(r) }}</span>
                 </sanaAutoText>
               </div>
             </div>
@@ -139,7 +139,7 @@
                   <img :src="r.rewardUrl || r.url" alt="" />
                 </div>
                 <sanaAutoText class="cell-label">
-                  <span>{{ `${store.language === "ar" ? r.rewardNameAr || r.rewardName : r.rewardName}*${r.rewardValue}` }}</span>
+                  <span>{{ rewardLabel(r) }}</span>
                 </sanaAutoText>
               </div>
             </div>
@@ -178,6 +178,8 @@ import receivedStampZh from "@/assets/activity/newCp/received-zh.png";
 import receivedStampAr from "@/assets/activity/newCp/received-ar.png";
 import defaultAvatar from "@/assets/common/user-avatar-default.png";
 import noCpAvatar from "@/assets/activity/newCp/nocpavatar.png";
+// 档位无达成 CP 时的占位头像
+import noAvatar from "@/assets/activity/newCp/noAvatar.png";
 
 const { t } = useI18n();
 const store = useMainStore();
@@ -223,6 +225,15 @@ const NODE_STEP = 70;
 
 // 设计稿 px 转百分比：样式里的 px 会被 pxtorem 按屏宽换算，JS 坐标必须同步换算才能等比例对齐
 const pct = (px) => `${((px / TRACK_WIDTH) * 100).toFixed(4)}%`;
+
+// 奖励文案：rewardType 11=金币、12=礼物 直接显示数量；其余按天数展示，数字后加 D
+const COUNT_REWARD_TYPES = [11, 12];
+const rewardLabel = (r) => {
+  const name =
+    store.language === "ar" ? r.rewardNameAr || r.rewardName : r.rewardName;
+  const unit = COUNT_REWARD_TYPES.includes(Number(r.rewardType)) ? "" : "D";
+  return `${name}*${r.rewardValue}${unit}`;
+};
 
 // 奖励面板最多展示前 7 个档位，与档位进度节点保持一致
 const rewardPacks = computed(() => giftPacks.value.slice(0, 7));
@@ -324,22 +335,29 @@ onMounted(() => {
   fetchGiftFirst();
 });
 
-// 过山车卡片：每个档位取该组第一个达成的 CP，接口无数据时不展示卡片
-const coasterBadges = computed(() =>
-  giftFirstGroups.value
-    .map((g) => {
-      const first = g.list[0];
-      return {
-        lv: g.lv,
-        avatar: first.avatar,
-        reAvatar: first.reAvatar,
-        integral: first.integral,
-        loveNum: g.lv,
-        list: g.list,
-      };
-    })
-    .slice(0, BADGE_COUNT),
-);
+// 过山车卡片：固定渲染 7 个档位，接口无数据或不足 7 个时用默认头像 + 0 补齐
+const coasterBadges = computed(() => {
+  const byLv = new Map(giftFirstGroups.value.map((g) => [Number(g.lv), g]));
+  // 档位阈值优先取 page.giftPacks，缺失时兜底 1~7
+  const lvs = Array.from({ length: BADGE_COUNT }, (_, i) => {
+    const lv = Number(giftPacks.value[i]?.lv);
+    return Number.isFinite(lv) ? lv : i + 1;
+  });
+
+  return lvs.map((lv, i) => {
+    const group = byLv.get(lv) || giftFirstGroups.value[i];
+    const first = group?.list?.[0];
+    return {
+      lv,
+      // 空档位：双头像都用占位图 noAvatar，点击不响应（list 为空）
+      avatar: first?.avatar || noAvatar,
+      reAvatar: first?.reAvatar || first?.cpAvatar || noAvatar,
+      integral: first?.integral,
+      loveNum: lv,
+      list: group?.list || [],
+    };
+  });
+});
 
 // 点击卡片：打开该档位的达成 CP 列表弹窗
 const showBadge = ref(false);

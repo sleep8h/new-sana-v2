@@ -123,14 +123,18 @@ const startPageItem = computed(() => ({
   rewardUrl: store.language === "ar" ? bootPageArImg : bootPageEnImg,
 }));
 
-// 奖励名称：ar 取 rewardNameAr，其他取 rewardName；接口原有奖励末尾带 *2，写死的起始页不带
+// 奖励数量单位：rewardType 11=金币、12=礼物 直接显示数量；其余按天数展示，数字后加 D
+// 写死的奖励（起始页）不加 D，也不带 *2
+const COUNT_REWARD_TYPES = [11, 12];
 const rewardLabel = (item) => {
   const name =
     store.language === "ar"
       ? item.rewardNameAr || item.rewardName
       : item.rewardName;
-  const text = `${name}*${item.rewardValue}`;
-  return item.isStartPage ? text : `${text}*2`;
+  const hardcoded = Boolean(item.isStartPage);
+  const unit = hardcoded || COUNT_REWARD_TYPES.includes(Number(item.rewardType)) ? "" : "D";
+  const text = `${name}*${item.rewardValue}${unit}`;
+  return hardcoded ? text : `${text}*2`;
 };
 
 // 转成按名次升序的分组数组：TOP1-3 各一组，4 名及以后奖励相同，合并为一组（TOP4-10）

@@ -8,6 +8,9 @@
       <!-- 标题胶囊：signTitleBg 切图 -->
       <div class="panel-title">{{ t("cp.checkIn") }}</div>
 
+      <!-- 签到方式提示：样式与 CP 昵称（cp-name）一致 -->
+      <div class="sign-tip">{{ t("cp.signTip") }}</div>
+
       <!-- 签到奖励：Day 格子（signDayBg 底 + signDayNunberBg 标签 + 礼物图） -->
       <div class="day-grid" ref="dayGridRef">
         <div
@@ -60,21 +63,24 @@
             @click="selectedUid = cp.cpUid"
           >
             <div class="cp-user">
-              <div class="avatar-wrap">
+              <!-- 点击自己的头像也可以签到 -->
+              <div class="avatar-wrap" @click.stop="onSign(cp)">
                 <img :src="cp.avatar || signAvatar" class="avatar" alt="" />
               </div>
               <div class="cp-name">{{ cp.nick || t("cp.me") }}</div>
             </div>
 
-            <!-- 中间的爱心即签到入口 -->
+            <!-- 中间的爱心即签到入口：点击时先放大再回弹 -->
             <span
               class="cp-heart"
-              :class="'cp-heart-' + heartOf(cp)"
+              :class="['cp-heart-' + heartOf(cp), { 'is-pop': popUid === cp.cpUid }]"
               @click.stop="onSign(cp)"
+              @animationend="popUid = null"
             ></span>
 
             <div class="cp-user">
-              <div class="avatar-wrap">
+              <!-- 点击 CP 的头像也可以签到 -->
+              <div class="avatar-wrap" @click.stop="onSign(cp)">
                 <img :src="cp.cpAvatar || signAvatar" class="avatar" alt="" />
               </div>
               <div class="cp-name">{{ cp.cpNick || "Username" }}</div>
@@ -274,8 +280,12 @@ watch(
   },
 );
 
+// 点击爱心（或头像）签到：先给爱心加一次放大回弹动画
+const popUid = ref(null);
+
 // 点击 CP 中间的爱心即签到
 const onSign = async (cp) => {
+  popUid.value = cp?.cpUid ?? null;
   if (!cp?.cpUid || !canSignFor(cp)) {
     showToast(t("cp.signed"));
     return;
@@ -349,6 +359,17 @@ const onSign = async (cp) => {
       font-size: 12px;
       font-weight: bold;
       text-align: center;
+    }
+
+    /* 签到方式提示：文字样式对齐 .cp-name */
+    .sign-tip {
+      margin-top: 8px;
+      text-align: center;
+      font-family: Inter, sans-serif;
+      font-size: 11px;
+      font-weight: bold;
+      line-height: 14px;
+      color: #ffd86b;
     }
 
     /* Day 奖励格子：3 列 */
@@ -469,7 +490,8 @@ const onSign = async (cp) => {
 
     /* CP 列表：单行横向排列，超出左右滑动 */
     .cp-list {
-      height: 406px;
+      // 高度扣掉新增提示条占用的 22px（上间距 8 + 行高 14），保持弹窗总高不变
+      height: 384px;
       margin-top: 20px;
       overflow-x: hidden;
       overflow-y: auto;
@@ -541,6 +563,10 @@ const onSign = async (cp) => {
           background-position: center center;
           background-size: 100% 100%;
 
+          // 点击态：放大后回弹
+          &.is-pop {
+            animation: heartPop 0.3s ease;
+          }
           &.cp-heart-0 {
             background-image: url("@/assets/activity/newCp/signStatus0.png");
           }
@@ -604,6 +630,18 @@ const onSign = async (cp) => {
         }
       }
     }
+  }
+}
+
+@keyframes heartPop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
