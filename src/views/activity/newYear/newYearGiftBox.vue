@@ -86,7 +86,8 @@
             </div>
           </div>
           <div class="task-progress">
-            <span>{{ `${item.finishProcess}/${item.process}` }}</span>
+            <!-- 右侧分母取 number 字段 -->
+            <span>{{ `${item.finishProcess}/${item.number}` }}</span>
           </div>
         </div>
       </div>
@@ -765,9 +766,9 @@ onUnmounted(() => {
           }
           .number {
             display: flex;
-            // 与任务文案同宽并居中，保证奖励数值在文案下方居中显示
+            // 与任务文案同宽并左对齐（RTL 下自动镜像到右侧）
             width: 200px;
-            justify-content: center;
+            justify-content: flex-start;
             align-items: center;
             > span {
               // 宽度随文字收缩，图标紧跟数值，避免固定 23px 留出空档
