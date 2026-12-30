@@ -9,25 +9,14 @@
       <div class="sub-title"></div>
       <div class="content">
         <div class="list" :class="{ 'is-single': !isMultiple }">
-          <!-- 单个奖励居中展示；多个奖励复制一份做无缝滚动 -->
-          <div
-            class="track"
-            ref="trackRef"
-            :class="{ 'is-scroll': isMultiple }"
-            :style="{
-              animationDuration: `${list.length * 4}s`,
-              // 位移量按真实测量的一份内容宽度，避免 50% 受间距/取整影响
-              '--shift': shift ? `${shift}px` : '50%',
-            }"
-          >
-            <div class="item" v-for="(item, index) in displayList" :key="index">
-              <div class="gift-img">
-                <img :src="item.url" alt="" />
-              </div>
-              <sanaAutoText class="text">
-                {{ `${item.rewardName}*${item.giftNum}D` }}
-              </sanaAutoText>
+          <!-- 单个奖励居中展示；多个奖励可左右滑动查看 -->
+          <div class="item" v-for="(item, index) in list" :key="index">
+            <div class="gift-img">
+              <img :src="item.url" alt="" />
             </div>
+            <sanaAutoText class="text">
+              {{ `${item.rewardName}*${item.giftNum}D` }}
+            </sanaAutoText>
           </div>
         </div>
       </div>
@@ -42,7 +31,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from "vue";
+import { ref, computed } from "vue";
 const props = defineProps({
   isShow: {
     //是否显示
@@ -68,26 +57,8 @@ const props = defineProps({
 
 const emit = defineEmits(["update:isShow", "close"]);
 
-// 多个奖励时复制一份用于无缝滚动；单个时保持居中
+// 单个奖励时居中展示
 const isMultiple = computed(() => props.list.length > 1);
-const displayList = computed(() => (isMultiple.value ? [...props.list, ...props.list] : props.list));
-
-// 一份内容的实际宽度（含间距），滚动位移等于它才能无缝衔接
-const trackRef = ref(null);
-const shift = ref(0);
-const measureShift = async () => {
-  await nextTick();
-  const el = trackRef.value;
-  if (!el) return;
-  shift.value = el.scrollWidth / 2;
-};
-watch(
-  () => [props.isShow, props.list.length],
-  () => {
-    if (props.isShow) measureShift();
-  },
-  { immediate: true },
-);
 
 const closeModal = () => {
   emit("update:isShow", false);
@@ -172,30 +143,25 @@ const onPressEnd = (e) => {
       .list {
         width: 250px;
         height: 145px;
-        // 多个滚动时从第一格左边缘开始，单个时才居中
-        overflow: hidden;
+        // 多个奖励时左右滑动查看，单个时居中展示
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
         display: flex;
         justify-content: flex-start;
         align-items: center;
+        gap: 8px;
+        // 隐藏滚动条，保留滑动能力
+        scrollbar-width: none;
+        &::-webkit-scrollbar {
+          display: none;
+        }
         &.is-single {
           justify-content: center;
         }
-        // 物理位移滚动，固定 ltr 避免阿语 RTL 下方向被镜像
+        // 物理方向固定 ltr，避免阿语 RTL 下起始位置被镜像
         direction: ltr;
-        .track {
-          display: flex;
-          justify-content: flex-start;
-          align-items: center;
-          width: max-content;
-          &.is-scroll {
-            justify-content: flex-start;
-            animation: rewardMarquee linear infinite;
-            // 间距用 margin 而不是 gap：复制后每格（含末尾）宽度一致，位移 50% 才能无缝
-            .item {
-              margin-right: 8px;
-            }
-          }
-        }
         .item {
           flex: 0 0 136px;
           width: 136px;
@@ -244,16 +210,6 @@ const onPressEnd = (e) => {
         left: 12px;
       }
     }
-  }
-}
-
-// 无缝滚动：内容复制两份，位移一份真实宽度后回到起点
-@keyframes rewardMarquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(calc(-1 * var(--shift, 50%)));
   }
 }
 

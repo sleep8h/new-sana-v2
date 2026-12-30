@@ -116,8 +116,9 @@ const remember = () => {
     }, 3000);
     return false;
   }
-  // 记住选择项：只保存当前档位（1次/10次）的文案，不关闭弹窗、不触发祈福
+  // 记住选择项：保存当前档位（1次/10次）的文案，并立即祈福一次（由父组件关闭弹窗并调接口）
   localStorage.setItem(storageKey.value, cur.value);
+  emit("confirm", cur.value);
 };
 
 // 点击态：按下动画只做视觉反馈，动作立即执行，避免连点时丢失点击
