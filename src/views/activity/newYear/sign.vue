@@ -42,19 +42,19 @@
       </div>
       <div class="list">
         <!-- 状态：0不可领取 1未领取 2已领取 -->
-        <div class="item" :data-date="item.day" v-for="(item, index) in signModule.rewardStatusList" :key="index">
+        <div class="item" :data-date="item.day" v-for="(item, index) in rewardsList" :key="index">
           <div class="content">
             <div class="day">
               <span>{{ $t("newYear.dayReward", { x: item.day }) }}</span>
             </div>
             <div class="is-check" v-if="item.status === 2">
-              <img src="@/assets/activity/newYear/received_icon.png" alt="" />
+              <img class="check-img" src="@/assets/activity/newYear/received_icon.png" alt="" />
             </div>
             <div class="reward-img">
               <img :src="item.rewardUrl" alt="" />
             </div>
             <sanaAutoText class="reward-name">
-              <span>{{ `${item.rewardName}*${item.rewardNum}` }}</span>
+              <span>{{ item.rewardText }}</span>
             </sanaAutoText>
           </div>
           <div
@@ -68,7 +68,7 @@
             @click="btnPress('received-' + index, () => addUpSign(item))"
             @animationend="onBtnAnimEnd"
           >
-            <span>{{ $t("newYear.received") }}</span>
+            <sanaAutoText class="btn-text">{{ rewardBtnText(item.status) }}</sanaAutoText>
           </div>
         </div>
       </div>
@@ -137,7 +137,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick, onUnmounted } from "vue";
+import { ref, computed, onMounted, nextTick, onUnmounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { showToast } from "vant";
 import { Swiper, SwiperSlide } from "swiper/vue";
@@ -176,6 +176,8 @@ const TOTAL_SIGN_DAYS = 15;
 const signList = ref([]);
 const curTab = ref(1);
 const signRewardOriginList = ref([]);
+// rankRewardsV2（groupType=1）按档位分组返回的奖励，用于累计签到奖励列表的名称与数量
+const signRewardGroups = ref([]);
 const signRewardList = ref([]);
 // 记录补签索引
 const canFillIndex = ref(null);
@@ -188,6 +190,37 @@ const poolNumberImages = computed(() =>
     .split("")
     .map((digit) => numberImageList[Number(digit)] || ""),
 );
+// 领取按钮文案：0 未达成、1 可领取、2 已领取
+const rewardBtnText = (status) => {
+  if (status === 2) return t("newYear.claimed");
+  if (status === 1) return t("newYear.claim");
+  return t("newYear.notReached");
+};
+
+// 累计签到奖励列表：名称与数量取 rankRewardsV2（groupType=1）对应档位，缺失时回退 list 接口字段
+const rewardsList = computed(() => {
+  const list = signModule.value.rewardStatusList || [];
+  return list.map((item, index) => {
+    const group = signRewardGroups.value[index];
+    const first = (Array.isArray(group) ? group[0] : group) || {};
+    const name =
+      store.language === "ar" ? first.rewardNameAr || first.rewardName : first.rewardName;
+    const num = first.rewardNum ?? first.rewardValue;
+    const rewardName = name || item.rewardName;
+    const rewardNum = num ?? item.rewardNum;
+    return {
+      ...item,
+      // 图片优先取 rankRewardsV2 的奖励图，缺失时回退 list 接口字段
+      rewardUrl: first.rewardUrl || first.url || item.rewardUrl || item.url || "",
+      // 数量按天数展示，补上单位 D
+      rewardText: rewardName && rewardNum != null ? `${rewardName}*${rewardNum}D` : rewardName || "",
+    };
+  });
+});
+
+// 调试：打印累计签到奖励列表的最终数据
+watch(rewardsList, (val) => console.log(val, "rewardsList"), { immediate: true, deep: true });
+
 const reSignRuleShow = ref(false);
 const signRewardShow = ref(false);
 const backSignatureConfirmShow = ref(false);
@@ -200,10 +233,13 @@ const scrollToDay = () => {
   scrollToDayId.value = null;
   scrollToDayId.value = setTimeout(() => {
     const dayOrigin = signModule.value.totalSignDays;
-    if (dayOrigin <= signModule.value.rewardStatusList[0].day) {
+    const rewards = rewardsList.value;
+    // 列表数据还没回来时直接跳过，避免取下标报错
+    if (!rewards.length) return false;
+    if (dayOrigin <= rewards[0].day) {
       return false;
     }
-    const day = findFirstValidReward(signModule.value.rewardStatusList, dayOrigin);
+    const day = findFirstValidReward(rewards, dayOrigin);
     const container = document.querySelector(".list");
     const targetElement = document.querySelector(`[data-date="${day}"]`);
     if (container && targetElement) {
@@ -276,7 +312,10 @@ const getNewYear2026RankRewards = async () => {
     });
     if (res && res.code === 200) {
       // V2 接口直接返回数组（不再包一层 Map）：每个元素是一组奖励
-      (res.data || []).forEach((item) => {
+      const groups = res.data || [];
+      // 保留分组结构，累计签到奖励列表按档位下标取名称与数量
+      signRewardGroups.value = groups;
+      groups.forEach((item) => {
         signRewardOriginList.value.push(...item);
       });
     } else {
@@ -285,6 +324,21 @@ const getNewYear2026RankRewards = async () => {
   } catch (error) {
     console.error("Error fetching anchor info:", error);
   }
+};
+
+// 用领取结果里的 id 去 rankRewardsV2 奖励列表匹配（各接口字段名不同，做多字段兼容）
+const findRewardById = (item) => {
+  const ids = [item.giftId, item.id, item.rewardId, item.rewardRefId]
+    .filter((v) => v != null)
+    .map(String);
+  if (!ids.length) return {};
+  return (
+    signRewardOriginList.value.find((reward) =>
+      [reward.rewardRefId, reward.id, reward.rewardId, reward.giftId]
+        .filter((v) => v != null)
+        .some((v) => ids.includes(String(v))),
+    ) || {}
+  );
 };
 
 // 签到&补签
@@ -313,11 +367,17 @@ const getNewYear2026Pay = async (type, index, flag = false) => {
       }
       if (type === 2) {
         signRewardList.value = res.data.map((item) => {
-          const arr = signRewardOriginList.value.find((items) => items.rewardRefId === item.giftId) || {};
-          console.log(arr, "arr");
+          // 领取接口只返回 id 与数量，用 id 去 rankRewardsV2 的奖励列表里匹配图片与名称
+          const reward = findRewardById(item);
+          const name =
+            store.language === "ar" ? reward.rewardNameAr || reward.rewardName : reward.rewardName;
           return {
             ...item,
-            ...arr,
+            ...reward,
+            // 弹窗里图片取 url，优先用匹配到的奖励图
+            url: reward.rewardUrl || reward.url || item.url || "",
+            rewardName: name || item.rewardName || "",
+            giftNum: reward.rewardNum ?? reward.rewardValue ?? item.giftNum,
           };
         });
         console.log(signRewardList.value, "signRewardList");
@@ -385,7 +445,7 @@ const signButton = () => {
 // 点击累计签到
 const addUpSign = (item) => {
   if (item.status !== 1) return;
-  getNewYear2026Pay(2);
+  getNewYear2026Pay(2, item.index);
 };
 
 // 点击确认充值
@@ -459,7 +519,7 @@ onUnmounted(() => {
     }
     .text {
       width: 345px;
-      height: 79px;
+      height: 90px;
       background: url("@/assets/activity/newYear/bg_sign_text.png") no-repeat center center;
       background-size: 100% 100%;
       margin: 37px auto 255px;
@@ -540,6 +600,11 @@ onUnmounted(() => {
       }
       .name {
         flex: 1;
+        // 单行展示，超出用省略号（flex 子项需 min-width: 0 才能触发截断）
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
         margin: 0 10px;
         font-size: 18px;
         color: #ffffff;
@@ -600,22 +665,19 @@ onUnmounted(() => {
     }
     .text {
       width: 300px;
-      height: 90px;
+      height: 127px;
       margin-top: 84px;
-      margin-bottom: 27px;
+      margin-bottom: 5px;
       font-weight: bold;
       font-size: 15px;
       color: #000000;
       line-height: 20px;
       text-align: center;
-      font-style: normal;
       overflow-y: auto;
-      padding: 10px;
-      box-sizing: border-box;
     }
     .sign-in-days {
-      margin-bottom: 15px;
-      width: 235px;
+      min-width: 235px;
+      max-width: 355px;
       height: 34px;
       border-radius: 44px;
       box-sizing: border-box;
@@ -694,7 +756,10 @@ onUnmounted(() => {
             right: 0;
             width: 20px;
             height: 20px;
-            > img {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            > .check-img {
               width: 20px;
             }
           }
@@ -706,8 +771,8 @@ onUnmounted(() => {
             justify-content: center;
             align-items: center;
             > img {
-              max-width: 86px;
-              max-height: 69px;
+              max-width: 100%;
+              max-height: 100%;
               width: auto;
               height: auto;
               object-fit: contain;
@@ -751,15 +816,21 @@ onUnmounted(() => {
           justify-content: center;
           align-items: center;
           box-sizing: border-box;
-          padding-bottom: 2px;
+          padding: 0 6px 2px;
+          white-space: nowrap;
           line-height: 14px;
           text-align: center;
-          > span {
-            background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+          .btn-text {
+            width: 100%;
+            font-size: 12px;
+            line-height: 14px;
+            :deep(span) {
+              background: linear-gradient(90deg, #fff0c2 0%, #ffd119 100%);
+              -webkit-background-clip: text;
+              background-clip: text;
+              color: transparent;
+              filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.55));
+            }
           }
         }
         .status1 {
@@ -852,7 +923,9 @@ onUnmounted(() => {
       align-items: flex-start;
       width: 320px;
       height: 200px;
-      overflow-y: auto;
+      // 15 个格子正好 3 行铺满（5×60 + 4×4），不需要滚动；
+      // 用 hidden 避免 overflow 隐式生效后可以左右拖动
+      overflow: hidden;
       gap: 10px 4px;
       .item {
         width: 60px;

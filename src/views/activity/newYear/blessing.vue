@@ -362,14 +362,20 @@ const onBtnAnimEnd = () => {
 
 // 祈福1/10次
 const draw = (num) => {
-  let drawNumber = num === 1 ? 40000 : 400000;
+  const times = Number(num) === 10 ? 10 : 1;
+  const drawNumber = times === 1 ? 40000 : 400000;
   if (barrageInfo.value.pointBalance < drawNumber) {
     tipShow.value = true;
+    return;
   }
-  if (barrageInfo.value.pointBalance >= drawNumber) {
-    prayerType.value = num;
-    prayerTextShow.value = true;
+  prayerType.value = times;
+  // 该档位之前点过「记住」：不再弹选择文案弹窗，直接用记住的文案祈福
+  const rememberedText = Number(localStorage.getItem("prayerText-" + times));
+  if (rememberedText >= 1 && rememberedText <= 5) {
+    prayerConfirm(rememberedText);
+    return;
   }
+  prayerTextShow.value = true;
 };
 
 // 选择祈福文案弹窗确认

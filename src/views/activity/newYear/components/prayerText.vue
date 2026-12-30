@@ -4,7 +4,7 @@
     <div class="toast-mask" @click="closeModal"></div>
     <div class="toast-content">
       <div class="title" :class="{ 'breathing-button': breathingShow }">{{ $t("newYear.blessingSendTitle") }}</div>
-      <div class="list">
+      <div class="list" :class="{ 'is-ten': type === 10 }">
         <div
           :class="[{ 'item-show': cur === item.value }, 'item', { 'press-active': activePress === 'item-' + index }]"
           @click="pressClick('item-' + index, () => changeText(item))"
@@ -30,7 +30,6 @@
           :class="{ 'press-active': activePress === 'cancel' }"
           @click="pressClick('cancel', () => remember())"
           @animationend="onPressEnd"
-          2
         >
           <sanaAutoText class="cancel-text">{{ $t("newYear.blessingSendLater") }}</sanaAutoText>
         </div>
@@ -48,7 +47,7 @@
 <script setup>
 import { useI18n } from "vue-i18n";
 import blessing10 from "@/assets/activity/newYear/components/blessing10.png";
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 
 const { t } = useI18n();
 
@@ -78,6 +77,14 @@ const textList = [
   { label: t("newYear.blessingSendText5"), value: 5 },
 ];
 const breathingShow = ref(false);
+// 祈福1次与10次的记住项各自独立存储，互不影响
+const times = computed(() => (Number(props.type) === 10 ? 10 : 1));
+const storageKey = computed(() => "prayerText-" + times.value);
+
+const loadRemembered = () => {
+  const saved = Number(localStorage.getItem(storageKey.value));
+  cur.value = saved >= 1 && saved <= 5 ? saved : null;
+};
 
 const emit = defineEmits(["update:isShow", "close", "confirm"]);
 
@@ -109,32 +116,45 @@ const remember = () => {
     }, 3000);
     return false;
   }
-  // 记住选择项
-  if (props.type === 1) localStorage.setItem("prayerText-1", cur.value);
-  if (props.type === 10) localStorage.setItem("prayerText-10", cur.value);
-  emit("confirm", cur.value);
+  // 记住选择项：只保存当前档位（1次/10次）的文案，不关闭弹窗、不触发祈福
+  localStorage.setItem(storageKey.value, cur.value);
 };
 
-// 点击态：按下动画播放完再执行原点击逻辑
+// 点击态：按下动画只做视觉反馈，动作立即执行，避免连点时丢失点击
 const activePress = ref("");
-let pendingPressAction = null;
+let pressTimer = null;
 const pressClick = (key, action) => {
-  if (activePress.value) return;
   activePress.value = key;
-  pendingPressAction = action;
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(() => {
+    activePress.value = "";
+  }, 300);
+  action();
 };
 const onPressEnd = (e) => {
   // 只响应自身动画，忽略子元素动画冒泡
   if (e.target !== e.currentTarget) return;
   activePress.value = "";
-  const action = pendingPressAction;
-  pendingPressAction = null;
-  if (action) action();
 };
 
-onMounted(() => {
-  cur.value = Number(localStorage.getItem("prayerText-" + props.type)) || null;
+// 打开时按当前档位读取记住的文案；没记住过就保持无选中；关闭时清空选中态
+watch(
+  () => props.isShow,
+  (show) => {
+    if (show) {
+      loadRemembered();
+      return;
+    }
+    cur.value = null;
+    breathingShow.value = false;
+  }
+);
+// 弹窗内切换档位（1次/10次）时重新读取对应档位的记住项
+watch(times, () => {
+  if (props.isShow) loadRemembered();
 });
+
+onMounted(loadRemembered);
 </script>
 
 <style scoped lang="scss">
@@ -208,27 +228,26 @@ onMounted(() => {
         justify-content: center;
         align-items: center;
         box-sizing: border-box;
-        padding: 0 50px;
-        // 第 3/4/5 条使用 bg_prayerText_item2.png（620×115 的 2 倍图，展示尺寸 310×57）
-        &:nth-child(3),
-        &:nth-child(4),
-        &:nth-child(5) {
-          height: 57px;
-          background-image: url("@/assets/activity/newYear/components/bg_prayerText_item2.png");
-        }
+        padding: 0 55px;
+        // 第 3/4/5 条不再单独换图，统一由弹窗类型决定底图
         .tenTimes {
           position: absolute;
           width: 69px;
           height: 42px;
           top: 50%;
           transform: translateY(-50%);
-          right: -19px;
+          right: -10px;
         }
         // 选中态：bg_prayerText_item_show.png 为 680×114 的 2 倍图，展示尺寸 340×57
         &.item-show {
-          background: url("@/assets/activity/newYear/components/bg_prayerText_item_show.png") no-repeat center center;
-          background-size: 100% 100%;
+          transform: scale(1.05);
         }
+      }
+      // 祈福 10 次弹窗：条目默认底图就是 item_show（680×114，展示 340×57）
+      &.is-ten .item {
+        height: 57px;
+        background: url("@/assets/activity/newYear/components/bg_prayerText_item_show.png") no-repeat center center;
+        background-size: 100% 100%;
       }
     }
     .btn {
