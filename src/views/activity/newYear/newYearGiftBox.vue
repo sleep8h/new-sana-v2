@@ -582,6 +582,9 @@ onUnmounted(() => {
       inset-inline-end: 10px;
       width: 106px;
       height: 50px;
+      // 层级必须高于下面的档位容器 .level-list（后者是绝对定位且 DOM 更靠后，
+      // 不设 z-index 会盖住本区域，导致文字和箭头点不到）
+      z-index: 3;
       display: flex;
       justify-content: flex-start;
       align-items: flex-start;
@@ -589,6 +592,13 @@ onUnmounted(() => {
       transition:
         transform 0.14s ease,
         filter 0.14s ease;
+      // 透明热区：向四周扩展点击范围，不参与布局也不影响视觉
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block: -10px -12px;
+        inset-inline: 0 -8px;
+      }
       // 点击态：按下缩放并提亮，动效播完由 JS 打开弹窗
       &.hall-of-fame-active {
         transform: scale(0.94);

@@ -77,7 +77,7 @@ const onPressEnd = (e) => {
     z-index: 10000;
     width: 275px;
     height: 258px;
-    background: url("@/assets/activity/newYear/components/bg_rule_sign.png") no-repeat center center;
+    background: url("@/assets/activity/newYear/components/bg_back_signature.png") no-repeat center center;
     background-size: 100% 100%;
     display: flex;
     flex-direction: column;

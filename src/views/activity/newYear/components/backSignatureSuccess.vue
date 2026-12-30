@@ -110,7 +110,6 @@ const onPressEnd = (e) => {
     left: 50%;
     transform: translate(-50%, -50%);
     z-index: 10000;
-    // 底板 bg_back_signature.png 为 550×517 的 2 倍图，展示尺寸 275×258
     width: 275px;
     height: 258px;
     background: url("@/assets/activity/newYear/components/bg_back_signature.png") no-repeat center center;

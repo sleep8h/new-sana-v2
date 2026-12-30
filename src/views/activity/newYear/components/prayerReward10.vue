@@ -209,7 +209,7 @@ const onPressEnd = (e) => {
       left: auto;
       width: 41px;
       height: 43px;
-      background: url("@/assets/activity/newYear/components/prayerReward10_close.png") no-repeat center center;
+      background: url("@/assets/activity/newYear/components/toast_close.png") no-repeat center center;
       background-size: cover;
       html[dir="rtl"] & {
         right: auto;

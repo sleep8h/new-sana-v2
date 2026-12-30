@@ -236,10 +236,9 @@ const onPressEnd = (e) => {
       top: 17px;
       right: 15px;
       left: auto;
-      // 关闭按钮 prayerReward10_close.png 为 82×86 的 2 倍图，展示尺寸 41×43
       width: 41px;
       height: 43px;
-      background: url("@/assets/activity/newYear/components/prayerReward10_close.png") no-repeat center center;
+      background: url("@/assets/activity/newYear/components/toast_close.png") no-repeat center center;
       background-size: cover;
       html[dir="rtl"] & {
         right: auto;
