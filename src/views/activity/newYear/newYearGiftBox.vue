@@ -87,7 +87,7 @@
           </div>
           <div class="task-progress">
             <!-- 右侧分母取 number 字段 -->
-            <span>{{ `${item.finishProcess}/${item.number}` }}</span>
+            <span>{{ `${item.receivedNumber}/${item.number}` }}</span>
           </div>
         </div>
       </div>
