@@ -147,7 +147,7 @@
         <div class="rank-item" v-for="(item, idx) in listRows" :key="idx" :class="'row-' + rowStyle(idx)">
           <div class="sort">
             <span class="skeleton sk-sort" v-if="loading"></span>
-            <template v-else>{{ item.index === 0 ? "99+" : item.index }}</template>
+            <template v-else>{{ item.index === 0 || item.index > 100 ? "99+" : item.index }}</template>
           </div>
           <div class="row-avatar">
             <img v-if="!loading" :src="item.avatar" alt="" />
@@ -174,7 +174,7 @@
     <div class="rank-my" v-if="myInfo">
       <div class="sort">
         <span class="skeleton sk-sort" v-if="loading"></span>
-        <template v-else>{{ myInfo.index === 0 ? "99+" : myInfo.index }}</template>
+        <template v-else>{{ myInfo.index === 0 || myInfo.index > 100 ? "99+" : myInfo.index }}</template>
       </div>
       <div class="row-avatar">
         <img v-if="!loading" :src="myInfo.avatar" alt="" />
@@ -1028,10 +1028,10 @@ onUnmounted(() => {
     padding-inline-start: 12px;
     padding-inline-end: 17px;
     .sort {
-      width: 32px;
+      width: 44px;
       flex-shrink: 0;
       font-weight: bold;
-      font-size: 28px;
+      font-size: 24px;
       line-height: 34px;
       text-align: center;
       background: linear-gradient(180deg, #37006c 0%, #420072 100%);

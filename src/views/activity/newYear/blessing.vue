@@ -180,7 +180,7 @@
         </div>
         <div class="list">
           <div class="item" v-for="(item, index) in rankList.slice(3)" :key="index">
-            <div class="sort">{{ item.index === 0 ? "99+" : item.index }}</div>
+            <div class="sort">{{ item.index === 0 || item.index > 100 ? "99+" : item.index }}</div>
             <div class="avatar">
               <img class="avatar-img" :src="item.avatar" alt="" />
             </div>
@@ -195,7 +195,7 @@
     </div>
     <!-- 我的排名（与日榜同级）：没有自己的排名数据就不展示 -->
     <div class="my-rank" v-if="myInfo && myInfo.nick">
-      <div class="sort">{{ myInfo.index === 0 ? "99+" : myInfo.index }}</div>
+      <div class="sort">{{ myInfo.index === 0 || myInfo.index > 100 ? "99+" : myInfo.index }}</div>
       <div class="avatar">
         <img class="avatar-img" :src="myInfo.avatar" alt="" />
       </div>
@@ -1195,11 +1195,11 @@ onUnmounted(() => {
           justify-content: flex-start;
           align-items: center;
           .sort {
-            width: 34px;
+            width: 44px;
             height: 31px;
             line-height: 31px;
-            margin-inline-start: 12px;
-            margin-inline-end: 5px;
+            margin-inline-start: 10px;
+            margin-inline-end: 2px;
             font-weight: bold;
             font-size: 22px;
             color: #386302;
@@ -1245,7 +1245,7 @@ onUnmounted(() => {
           }
           .name {
             margin-inline-start: 5px;
-            width: 128px;
+            width: 118px;
             height: 20px;
             line-height: 20px;
             font-weight: bold;
